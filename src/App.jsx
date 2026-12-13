@@ -835,6 +835,7 @@ export default function App() {
             onWithdrawKyc={handleWithdrawKyc}
             onEraseAccount={handleEraseAccount}
             onSubmitGrievance={handleContactSubmit}
+            onSubmitOwnerApplication={handleOwnerApplicationSubmit}
             onOpenLegal={() => setLegalModalOpen(true)}
           />
         )}

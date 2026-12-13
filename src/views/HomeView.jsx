@@ -540,7 +540,7 @@ export default function HomeView({
                   onClick={onOpenForOwners}
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-xs sm:text-sm transition"
                 >
-                  <span>See Owner Plans &amp; Guarantee</span>
+                  <span>See Owner Plans &amp; Pricing</span>
                 </button>
               )}
               <button

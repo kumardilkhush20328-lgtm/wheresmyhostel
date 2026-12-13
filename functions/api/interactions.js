@@ -107,11 +107,46 @@ export async function onRequestPost({ request, env }) {
     }
 
     if (type === 'contact-resolve') {
-      const allowed = new Set(['New', 'Owner Application', 'Under Review', 'Approved', 'Resolved']);
+      const allowed = new Set([
+        'New',
+        'Owner Application',
+        'WhatsApp Contacted',
+        'Payment Proof Uploaded',
+        'Final Approved',
+        'Under Review',
+        'Approved',
+        'Resolved',
+        'Rejected',
+      ]);
       const nextStatus = allowed.has(body.status) ? body.status : 'Resolved';
       await env.DB.prepare('UPDATE contact_messages SET status = ? WHERE id = ?')
         .bind(nextStatus, body.contactId)
         .run();
+      return jsonResponse({ ok: true, status: nextStatus });
+    }
+
+    if (type === 'subscription-update') {
+      const allowed = new Set([
+        'Owner Application',
+        'WhatsApp Contacted',
+        'Payment Proof Uploaded',
+        'Final Approved',
+        'Rejected',
+      ]);
+      const nextStatus = allowed.has(body.status) ? body.status : 'Payment Proof Uploaded';
+      await env.DB.prepare('UPDATE contact_messages SET status = ?, message = ? WHERE id = ?')
+        .bind(nextStatus, String(body.message || ''), body.contactId)
+        .run();
+
+      await env.DB.prepare('INSERT INTO audit_logs (id, action, admin, timestamp) VALUES (?, ?, ?, ?)')
+        .bind(
+          `log-${Date.now()}`,
+          body.auditAction || `Updated subscription (${body.contactId}) status to ${nextStatus}`,
+          body.adminName || 'WheresMyHostel Admin',
+          new Date().toISOString()
+        )
+        .run();
+
       return jsonResponse({ ok: true, status: nextStatus });
     }
 

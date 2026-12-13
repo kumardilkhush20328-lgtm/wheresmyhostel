@@ -8,7 +8,9 @@ import {
   FileText,
   Image as ImageIcon,
   Lock,
+  MessageCircle,
   Plus,
+  ReceiptText,
   Sparkles,
   Star,
   Trash2,
@@ -36,6 +38,12 @@ import {
   getOccupancyStats,
   sanitizeNumericInput,
 } from '../utils/formatters';
+import {
+  buildTeamWhatsAppUrl,
+  calculateSubscriptionBill,
+  serializeSubscriptionPayload,
+} from '../utils/subscriptionHelpers';
+import PaymentBillGenerator from '../components/owners/PaymentBillGenerator';
 import { VerificationBadge } from '../components/common/Badge';
 import EmptyState from '../components/common/EmptyState';
 import DpdpPrivacyPanel from '../components/common/DpdpPrivacyPanel';
@@ -107,12 +115,14 @@ export default function OwnerDashboardView({
   onWithdrawKyc,
   onEraseAccount,
   onSubmitGrievance,
+  onSubmitOwnerApplication,
   onOpenLegal,
 }) {
   const [tab, setTab] = useState('listings');
   const [editingHostelId, setEditingHostelId] = useState(null);
   const [customReplies, setCustomReplies] = useState({});
   const [saving, setSaving] = useState(false);
+  const [showBillModal, setShowBillModal] = useState(false);
   const [form, setForm] = useState(BLANK_HOSTEL_FORM);
 
   const [docForm, setDocForm] = useState(() => ({
@@ -193,6 +203,17 @@ export default function OwnerDashboardView({
 
     const existing = editingHostelId ? hostels.find((h) => h.id === editingHostelId) : null;
     const isRoomOnly = form.messPlanType === 'Room Only (No Food)';
+    const chosenPlan = form.listingPlan || 'Free Listing';
+    const isPaidPlan =
+      String(chosenPlan).includes('Founding') ||
+      String(chosenPlan).includes('Standard') ||
+      String(chosenPlan).includes('Paid');
+    const switchedToPaid =
+      isPaidPlan && (!existing || !String(existing.listingPlan || '').includes('Paid'));
+    const nextSubscriptionStatus = switchedToPaid
+      ? 'Pending WhatsApp Contact'
+      : existing?.subscriptionStatus || (isPaidPlan ? 'Pending WhatsApp Contact' : '');
+
     const hostelData = {
       id: editingHostelId || `h-${Date.now()}`,
       ownerId: currentUser.id,
@@ -211,9 +232,12 @@ export default function OwnerDashboardView({
       coords: {
         x: existing?.coords?.x ?? 50,
         y: existing?.coords?.y ?? 48,
-        listingPlan: form.listingPlan || 'Free Listing',
+        listingPlan: chosenPlan,
       },
-      listingPlan: form.listingPlan || 'Free Listing',
+      listingPlan: chosenPlan,
+      subscriptionStatus: nextSubscriptionStatus,
+      paymentProofRef: existing?.paymentProofRef || '',
+      finalApprovedAt: existing?.finalApprovedAt || '',
       nearbyCollege: form.nearbyCollege.trim(),
       distanceKm: Number(form.distanceKm),
       totalSeats: totalSeatsNum,
@@ -252,15 +276,52 @@ export default function OwnerDashboardView({
         await cloudHostelAction({ action: 'upsert', hostel: hostelData });
       }
 
+      if (switchedToPaid && onSubmitOwnerApplication) {
+        const bill = calculateSubscriptionBill(chosenPlan);
+        const appId = `WMH-SUB-${String(Date.now()).slice(-6)}`;
+        await onSubmitOwnerApplication({
+          name: hostelData.ownerName,
+          email: hostelData.email,
+          locationInfo: `${hostelData.name} — ${hostelData.city} (Near ${hostelData.nearbyCollege})`,
+          message: serializeSubscriptionPayload({
+            applicationId: appId,
+            hostelId: hostelData.id,
+            ownerName: hostelData.ownerName,
+            hostelName: hostelData.name,
+            city: hostelData.city,
+            nearestCollege: hostelData.nearbyCollege,
+            totalSeats: hostelData.totalSeats,
+            vacantSeats: hostelData.availableSeats,
+            phone: hostelData.phone,
+            email: hostelData.email,
+            plan: bill.plan.name,
+            amountInr: bill.subtotalInr,
+            gstInr: bill.gstInr,
+            totalInr: bill.totalPayableInr,
+            paymentMode: `WhatsApp Team (${OWNER_OFFER_CONFIG.whatsappDisplay})`,
+            paymentStatus: 'Pending WhatsApp Contact',
+            includes: bill.includes,
+            submittedAt: new Date().toISOString(),
+          }),
+          dpdpConsent: true,
+        });
+      }
+
       if (editingHostelId) {
         setHostels((prev) =>
           prev.map((h) => (h.id === editingHostelId ? { ...h, ...hostelData } : h))
         );
-        showToast('Hostel listing & plan updated successfully!');
+        showToast(
+          switchedToPaid
+            ? `Hostel updated & paid subscription query sent! Our team will contact you on WhatsApp (${OWNER_OFFER_CONFIG.whatsappDisplay}).`
+            : 'Hostel listing & plan updated successfully!'
+        );
       } else {
         setHostels((prev) => [hostelData, ...prev]);
         showToast(
-          isOwnerApproved
+          isPaidPlan
+            ? `Hostel submitted (${hostelData.listingPlan})! Our team will contact you on WhatsApp (${OWNER_OFFER_CONFIG.whatsappDisplay}) for payment verification.`
+            : isOwnerApproved
             ? `Verified Hostel published live (${hostelData.listingPlan})!`
             : `Hostel application submitted (${hostelData.listingPlan})! Status: Pending KYC & Admin Verification.`
         );
@@ -494,8 +555,14 @@ export default function OwnerDashboardView({
         const hasKycDocs = Boolean(currentUser?.documents?.residencePdfDataUrl);
         const primaryHostel = ownerHostels[0] || null;
         const activePlan = primaryHostel?.listingPlan || 'Not selected yet';
+        const activeBill = calculateSubscriptionBill(activePlan);
         const isPaidSelected =
-          String(activePlan).includes('Founding') || String(activePlan).includes('Paid');
+          String(activePlan).includes('Founding') ||
+          String(activePlan).includes('Standard') ||
+          String(activePlan).includes('Paid');
+        const subStatus = primaryHostel?.subscriptionStatus || '';
+        const isSubFinalApproved =
+          subStatus === 'Final Approved' || Boolean(primaryHostel?.finalApprovedAt);
         const statusSummary =
           currentUser.verificationStatus === 'Verified' && hasHostel
             ? 'Verified & Live Publicly'
@@ -532,6 +599,14 @@ export default function OwnerDashboardView({
                     Plan: {activePlan}
                   </span>
                 )}
+                <button
+                  type="button"
+                  onClick={() => setShowBillModal((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-50 border border-slate-200 text-xs font-bold text-slate-800 hover:text-emerald-800 transition"
+                >
+                  <ReceiptText className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>{showBillModal ? 'Hide Payment Bill' : 'Payment Bill Generator'}</span>
+                </button>
               </div>
             </div>
 
@@ -568,15 +643,63 @@ export default function OwnerDashboardView({
                     : 'Waiting for Step 1 & 2'}
                 </div>
               </div>
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
-                <div className="font-bold text-slate-900">4. Razorpay Plan Activation</div>
-                <div className="text-slate-600 font-semibold">
-                  {isPaidSelected
-                    ? 'Paid Plan Selected (Razorpay Linking Soon)'
+              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                <div className="font-bold text-slate-900">
+                  4. WhatsApp Payment &amp; Final Approval
+                </div>
+                <div
+                  className={
+                    isSubFinalApproved
+                      ? 'text-emerald-700 font-bold'
+                      : isPaidSelected
+                      ? 'text-amber-800 font-semibold'
+                      : 'text-slate-600 font-semibold'
+                  }
+                >
+                  {isSubFinalApproved
+                    ? `✓ Final Approved (${primaryHostel?.paymentProofRef ? `Ref: ${primaryHostel.paymentProofRef}` : `₹${activeBill.totalPayableInr}`})`
+                    : isPaidSelected
+                    ? `Bill: ₹${activeBill.totalPayableInr.toLocaleString('en-IN')} • ${subStatus || `WhatsApp ${OWNER_OFFER_CONFIG.whatsappDisplay}`}`
                     : 'Free Listing (₹0)'}
                 </div>
+                {isPaidSelected && !isSubFinalApproved && (
+                  <a
+                    href={buildTeamWhatsAppUrl({
+                      ownerName: currentUser.name,
+                      hostelName: primaryHostel?.name || '',
+                      city: primaryHostel?.city || '',
+                      phone: currentUser.phone,
+                      planName: activePlan,
+                      totalPayableInr: activeBill.totalPayableInr,
+                    })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:underline"
+                  >
+                    <MessageCircle className="w-3 h-3" />
+                    <span>Message Team on WhatsApp →</span>
+                  </a>
+                )}
               </div>
             </div>
+
+            {showBillModal && (
+              <div className="pt-2">
+                <PaymentBillGenerator
+                  selectedPlan={activePlan}
+                  prefillDetails={{
+                    ownerName: currentUser.name,
+                    hostelName: primaryHostel?.name || '',
+                    city: primaryHostel?.city || '',
+                    nearestCollege: primaryHostel?.nearbyCollege || '',
+                    totalSeats: primaryHostel?.totalSeats || '40',
+                    phone: currentUser.phone,
+                  }}
+                  compact
+                  showToast={showToast}
+                />
+              </div>
+            )}
           </div>
         );
       })()}
@@ -843,7 +966,7 @@ export default function OwnerDashboardView({
               </span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {OWNER_PORTAL_PLANS.map((planOption) => {
                 const isSelected = (form.listingPlan || 'Free Listing') === planOption.id;
                 const isPaid = planOption.id !== 'Free Listing';
@@ -913,6 +1036,34 @@ export default function OwnerDashboardView({
                 );
               })}
             </div>
+
+            {/* Live Selected Plan Bill Breakdown */}
+            {(() => {
+              const selectedBill = calculateSubscriptionBill(form.listingPlan || 'Free Listing');
+              return (
+                <div className="rounded-xl bg-white border border-slate-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                  <div className="space-y-0.5">
+                    <div className="font-bold text-slate-900">
+                      Bill Summary ({selectedBill.plan.name}): Total Payable ₹
+                      {selectedBill.totalPayableInr.toLocaleString('en-IN')} ({OWNER_OFFER_CONFIG.gstNote})
+                    </div>
+                    <div className="text-slate-600">
+                      {selectedBill.plan.isPaid
+                        ? `Humari team WhatsApp (${OWNER_OFFER_CONFIG.whatsappDisplay}) par contact karke payment verify karegi aur Admin Panel se proof upload karke Final Approval degi.`
+                        : 'Zero annual charge — free basic directory listing.'}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowBillModal(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold shrink-0"
+                  >
+                    <ReceiptText className="w-3.5 h-3.5" />
+                    <span>Open Full Bill</span>
+                  </button>
+                </div>
+              );
+            })()}
           </fieldset>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

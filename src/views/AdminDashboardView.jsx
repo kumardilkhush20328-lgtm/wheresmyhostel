@@ -1,5 +1,14 @@
 import React, { useState } from 'react';
-import { Download, Lock, RotateCcw } from 'lucide-react';
+import {
+  CheckCircle2,
+  Download,
+  FileCheck2,
+  Lock,
+  MessageCircle,
+  ReceiptText,
+  RotateCcw,
+  Upload,
+} from 'lucide-react';
 import {
   cloudHostelAction,
   cloudInteractionAction,
@@ -8,7 +17,14 @@ import {
 import { VerificationBadge } from '../components/common/Badge';
 import EmptyState from '../components/common/EmptyState';
 import { DPDP_INFO } from '../data/mockData';
+import { readAndCompressImageFile, readPdfFile } from '../utils/fileHelpers';
 import { formatINR } from '../utils/formatters';
+import {
+  buildApplicantWhatsAppUrl,
+  isSubscriptionQueryRecord,
+  parseSubscriptionRecord,
+  serializeSubscriptionPayload,
+} from '../utils/subscriptionHelpers';
 
 export default function AdminDashboardView({
   currentUser,
@@ -30,6 +46,7 @@ export default function AdminDashboardView({
 }) {
   const [adminTab, setAdminTab] = useState('verification');
   const [rejectionReasons, setRejectionReasons] = useState({});
+  const [paymentDrafts, setPaymentDrafts] = useState({});
   const [confirmResetAll, setConfirmResetAll] = useState(false);
 
   if (!currentUser || currentUser.role !== 'admin') {
@@ -51,6 +68,8 @@ export default function AdminDashboardView({
   const verifiedHostels = hostels.filter((h) => h.verificationStatus === 'Verified');
   const pendingHostels = hostels.filter((h) => h.verificationStatus === 'Pending');
   const rejectedHostels = hostels.filter((h) => h.verificationStatus === 'Rejected');
+  const subscriptionQueries = contactMessages.filter((msg) => isSubscriptionQueryRecord(msg));
+  const helpdeskMessages = contactMessages.filter((msg) => !isSubscriptionQueryRecord(msg));
 
   const logAudit = (action) => {
     setAuditLogs((prev) => [
@@ -251,6 +270,196 @@ export default function AdminDashboardView({
     showToast(`Marked as ${nextStatus}.`);
   };
 
+  const getPaymentDraft = (sub) => ({
+    utrNumber: paymentDrafts[sub.id]?.utrNumber ?? sub.utrNumber ?? '',
+    paidAmount: paymentDrafts[sub.id]?.paidAmount ?? String(sub.paidAmount ?? sub.totalInr ?? ''),
+    paymentDate:
+      paymentDrafts[sub.id]?.paymentDate ??
+      sub.paymentDate ??
+      new Date().toISOString().split('T')[0],
+    paymentNote: paymentDrafts[sub.id]?.paymentNote ?? sub.paymentNote ?? '',
+    paymentProofName: paymentDrafts[sub.id]?.paymentProofName ?? sub.paymentProofName ?? '',
+    paymentProofDataUrl:
+      paymentDrafts[sub.id]?.paymentProofDataUrl ?? sub.paymentProofDataUrl ?? '',
+    paymentProofType: paymentDrafts[sub.id]?.paymentProofType ?? sub.paymentProofType ?? '',
+  });
+
+  const updatePaymentDraft = (msgId, patch, sub) => {
+    setPaymentDrafts((prev) => {
+      const current = prev[msgId] || {
+        utrNumber: sub.utrNumber || '',
+        paidAmount: String(sub.paidAmount ?? sub.totalInr ?? ''),
+        paymentDate: sub.paymentDate || new Date().toISOString().split('T')[0],
+        paymentNote: sub.paymentNote || '',
+        paymentProofName: sub.paymentProofName || '',
+        paymentProofDataUrl: sub.paymentProofDataUrl || '',
+        paymentProofType: sub.paymentProofType || '',
+      };
+      return { ...prev, [msgId]: { ...current, ...patch } };
+    });
+  };
+
+  const handleProofFileSelect = async (msgId, file, sub) => {
+    if (!file) return;
+    try {
+      const isPdf =
+        file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+      const result = isPdf
+        ? await readPdfFile(file, 450)
+        : await readAndCompressImageFile(file, 800);
+      updatePaymentDraft(
+        msgId,
+        {
+          paymentProofName: result.name,
+          paymentProofDataUrl: result.dataUrl,
+          paymentProofType: isPdf ? 'pdf' : 'image',
+        },
+        sub
+      );
+      showToast(`Payment proof attached: ${result.name}`);
+    } catch (err) {
+      showToast(err.message || 'Could not process payment proof file.', 'error');
+    }
+  };
+
+  const findLinkedHostel = (sub) =>
+    hostels.find(
+      (h) =>
+        (sub.hostelId && h.id === sub.hostelId) ||
+        (sub.email &&
+          String(h.email || '').toLowerCase() === String(sub.email || '').toLowerCase() &&
+          (!sub.hostelName ||
+            String(h.name || '').toLowerCase() === String(sub.hostelName || '').toLowerCase()))
+    ) ||
+    hostels.find(
+      (h) =>
+        sub.email && String(h.email || '').toLowerCase() === String(sub.email || '').toLowerCase()
+    );
+
+  const handleUpdateSubscription = async (msg, sub, targetStatus) => {
+    const draft = getPaymentDraft(sub);
+    const hasProof = Boolean(draft.paymentProofDataUrl);
+    const hasUtr = Boolean(String(draft.utrNumber || '').trim());
+
+    if (targetStatus === 'Final Approved' && sub.totalInr > 0 && !hasProof && !hasUtr) {
+      showToast(
+        'Please upload Payment Proof (screenshot/PDF) or enter UTR/Transaction Ref before Final Approval.',
+        'error'
+      );
+      return;
+    }
+
+    if (targetStatus === 'Payment Proof Uploaded' && !hasProof && !hasUtr) {
+      showToast('Please attach a payment proof image/PDF or UTR reference first.', 'error');
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    const linkedHostel = findLinkedHostel(sub);
+    const nextMeta = {
+      applicationId: sub.applicationId,
+      ownerName: sub.ownerName,
+      hostelName: sub.hostelName,
+      city: sub.city,
+      nearestCollege: sub.nearestCollege,
+      totalSeats: sub.totalSeats,
+      vacantSeats: sub.vacantSeats,
+      phone: sub.phone,
+      email: sub.email,
+      plan: sub.plan,
+      amountInr: sub.amountInr,
+      gstInr: sub.gstInr,
+      totalInr: sub.totalInr,
+      paymentMode: sub.paymentMode,
+      includes: sub.includes,
+      utrNumber: String(draft.utrNumber || '').trim(),
+      paidAmount: draft.paidAmount,
+      paymentDate: draft.paymentDate,
+      paymentNote: String(draft.paymentNote || '').trim(),
+      paymentProofName: draft.paymentProofName,
+      paymentProofDataUrl: draft.paymentProofDataUrl,
+      paymentProofType: draft.paymentProofType,
+      paymentStatus: targetStatus,
+      finalApprovedAt: targetStatus === 'Final Approved' ? nowIso : sub.finalApprovedAt || '',
+      finalApprovedBy:
+        targetStatus === 'Final Approved' ? currentUser.name : sub.finalApprovedBy || '',
+      hostelId: sub.hostelId || linkedHostel?.id || '',
+    };
+
+    const nextMessage = serializeSubscriptionPayload(nextMeta);
+    const auditAction =
+      targetStatus === 'Final Approved'
+        ? `Final Approved subscription ${sub.applicationId} (${sub.plan} - ₹${sub.totalInr}) for ${sub.hostelName || sub.ownerName}${draft.utrNumber ? ` [UTR: ${draft.utrNumber}]` : ''}.`
+        : `Updated subscription ${sub.applicationId} (${sub.ownerName}) status to ${targetStatus}.`;
+
+    if (isCloudSync) {
+      try {
+        await cloudInteractionAction({
+          type: 'subscription-update',
+          contactId: msg.id,
+          status: targetStatus,
+          message: nextMessage,
+          auditAction,
+          adminName: currentUser.name,
+        });
+      } catch (err) {
+        showToast(err.message || 'Failed to update subscription in cloud DB.', 'error');
+        return;
+      }
+    }
+
+    if (setContactMessages) {
+      setContactMessages((prev) =>
+        prev.map((item) =>
+          item.id === msg.id ? { ...item, status: targetStatus, message: nextMessage } : item
+        )
+      );
+    }
+
+    if (targetStatus === 'Final Approved' && linkedHostel) {
+      const targetPlan = sub.bill.portalPlanId;
+      const refText = draft.utrNumber || draft.paymentProofName || 'Payment Verified';
+      if (isCloudSync) {
+        try {
+          await cloudHostelAction({
+            action: 'update-plan',
+            hostelId: linkedHostel.id,
+            listingPlan: targetPlan,
+            subscriptionStatus: 'Final Approved',
+            paymentProofRef: refText,
+            finalApprovedAt: nowIso,
+            adminName: currentUser.name,
+          });
+        } catch (err) {
+          showToast(
+            err.message || 'Subscription approved, but failed to sync plan to linked hostel.',
+            'error'
+          );
+        }
+      }
+      setHostels((prev) =>
+        prev.map((h) =>
+          h.id === linkedHostel.id
+            ? {
+                ...h,
+                listingPlan: targetPlan,
+                subscriptionStatus: 'Final Approved',
+                paymentProofRef: refText,
+                finalApprovedAt: nowIso,
+              }
+            : h
+        )
+      );
+    }
+
+    logAudit(auditAction);
+    showToast(
+      targetStatus === 'Final Approved'
+        ? `Final Approval granted for ${sub.applicationId}!`
+        : `Subscription query updated: ${targetStatus}`
+    );
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -330,10 +539,11 @@ export default function AdminDashboardView({
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-4">
         {[
           { id: 'verification', label: `Document Verification (${owners.length})` },
+          { id: 'subscriptions', label: `Subscription Queries (${subscriptionQueries.length})` },
           { id: 'hostels', label: `All Hostels / PGs (${hostels.length})` },
           { id: 'users', label: `Accounts (${users.length})` },
           { id: 'feedback', label: `Feedback & Reports (${feedbacks.length})` },
-          { id: 'contacts', label: `Applications & Contacts (${contactMessages.length})` },
+          { id: 'contacts', label: `Contact & DPDP Helpdesk (${helpdeskMessages.length})` },
           { id: 'audit', label: `Audit Log (${auditLogs.length})` },
         ].map((t) => (
           <button
@@ -641,20 +851,286 @@ export default function AdminDashboardView({
         </div>
       )}
 
+      {adminTab === 'subscriptions' && (
+        <div className="space-y-4">
+          {subscriptionQueries.length === 0 ? (
+            <p className="text-sm text-slate-500 bg-white p-8 rounded-2xl border border-slate-200">
+              No hostel subscription queries submitted yet.
+            </p>
+          ) : (
+            subscriptionQueries.map((msg) => {
+              const sub = parseSubscriptionRecord(msg);
+              const draft = getPaymentDraft(sub);
+              const linkedHostel = findLinkedHostel(sub);
+              const applicantWaUrl = buildApplicantWhatsAppUrl({
+                applicantPhone: sub.phone,
+                ownerName: sub.ownerName,
+                hostelName: sub.hostelName,
+                applicationId: sub.applicationId,
+                planName: sub.plan,
+                totalPayableInr: sub.totalInr,
+              });
+              const isFinalApproved = sub.status === 'Final Approved';
+              const isRejected = sub.status === 'Rejected';
+
+              return (
+                <div
+                  key={msg.id}
+                  className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-soft space-y-4"
+                >
+                  {/* Header row */}
+                  <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-800 text-[11px] font-extrabold tabular-nums">
+                          {sub.applicationId}
+                        </span>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${
+                            isFinalApproved
+                              ? 'bg-emerald-600 border-emerald-600 text-white'
+                              : sub.status === 'Payment Proof Uploaded'
+                              ? 'bg-teal-50 border-teal-200 text-teal-800'
+                              : sub.status === 'WhatsApp Contacted'
+                              ? 'bg-sky-50 border-sky-200 text-sky-800'
+                              : isRejected
+                              ? 'bg-rose-50 border-rose-200 text-rose-800'
+                              : 'bg-amber-50 border-amber-200 text-amber-900'
+                          }`}
+                        >
+                          {sub.status}
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold tabular-nums">
+                          {sub.plan} • Bill ₹{Number(sub.totalInr || 0).toLocaleString('en-IN')}
+                        </span>
+                        <span className="text-[11px] text-slate-400">{sub.createdAt}</span>
+                      </div>
+
+                      <h3 className="font-display text-base sm:text-lg font-extrabold text-slate-900">
+                        {sub.hostelName || 'Hostel Application'} — {sub.ownerName}
+                      </h3>
+                      <p className="text-xs text-slate-600">
+                        {sub.city || 'India'}
+                        {sub.nearestCollege ? ` • Near ${sub.nearestCollege}` : ''} •{' '}
+                        {sub.vacantSeats}/{sub.totalSeats} seats vacant • Phone:{' '}
+                        <strong>{sub.phone || 'N/A'}</strong> • Email:{' '}
+                        <strong>{sub.email || 'N/A'}</strong>
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {applicantWaUrl && (
+                        <a
+                          href={applicantWaUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          <span>Contact on WhatsApp</span>
+                        </a>
+                      )}
+                      {linkedHostel && (
+                        <span className="px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-semibold">
+                          Linked Hostel: {linkedHostel.name}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Bill & Included Features Snapshot */}
+                  <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="space-y-0.5">
+                      <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                        <ReceiptText className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>
+                          Bill Payable: ₹{Number(sub.totalInr || 0).toLocaleString('en-IN')} (GST ₹
+                          {Number(sub.gstInr || 0).toLocaleString('en-IN')})
+                        </span>
+                      </div>
+                      <div className="text-slate-600">
+                        Included: {(sub.includes || []).join(' • ')}
+                      </div>
+                    </div>
+                    {sub.finalApprovedAt && (
+                      <div className="text-[11px] font-bold text-emerald-700 shrink-0">
+                        ✓ Final Approved ({new Date(sub.finalApprovedAt).toLocaleDateString('en-IN')})
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Payment Verification, Proof Upload & Final Approval Workspace */}
+                  <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                        <FileCheck2 className="w-4 h-4 text-emerald-600" />
+                        <span>Payment Proof Upload &amp; Final Approval</span>
+                      </div>
+                      {draft.paymentProofDataUrl && (
+                        <a
+                          href={draft.paymentProofDataUrl}
+                          download={draft.paymentProofName || `payment-proof-${sub.applicationId}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-700 text-xs font-bold hover:bg-emerald-50"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>View / Download Proof ({draft.paymentProofName || 'Uploaded'})</span>
+                        </a>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                      <div>
+                        <label className="block font-semibold text-slate-600 mb-1">
+                          UTR / UPI Transaction Ref
+                        </label>
+                        <input
+                          type="text"
+                          value={draft.utrNumber}
+                          onChange={(e) =>
+                            updatePaymentDraft(msg.id, { utrNumber: e.target.value }, sub)
+                          }
+                          placeholder="e.g. 432198765432"
+                          className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 focus:border-emerald-500 text-slate-900 focus:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block font-semibold text-slate-600 mb-1">
+                          Paid Amount (₹)
+                        </label>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={draft.paidAmount}
+                          onChange={(e) =>
+                            updatePaymentDraft(msg.id, { paidAmount: e.target.value }, sub)
+                          }
+                          placeholder={String(sub.totalInr || 999)}
+                          className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 focus:border-emerald-500 text-slate-900 focus:outline-none tabular-nums"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block font-semibold text-slate-600 mb-1">
+                          Payment Date
+                        </label>
+                        <input
+                          type="date"
+                          value={draft.paymentDate}
+                          onChange={(e) =>
+                            updatePaymentDraft(msg.id, { paymentDate: e.target.value }, sub)
+                          }
+                          className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 focus:border-emerald-500 text-slate-900 focus:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block font-semibold text-slate-600 mb-1">
+                          Verification Remark
+                        </label>
+                        <input
+                          type="text"
+                          value={draft.paymentNote}
+                          onChange={(e) =>
+                            updatePaymentDraft(msg.id, { paymentNote: e.target.value }, sub)
+                          }
+                          placeholder="e.g. UPI verified on WhatsApp"
+                          className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 focus:border-emerald-500 text-slate-900 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
+                      <div className="flex items-center gap-3 flex-wrap">
+                        <label className="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs font-bold text-slate-800 transition">
+                          <Upload className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>
+                            {draft.paymentProofDataUrl
+                              ? 'Replace Payment Proof (Image/PDF)'
+                              : 'Upload Payment Proof (Image/PDF)'}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,application/pdf"
+                            onChange={(e) =>
+                              handleProofFileSelect(msg.id, e.target.files?.[0], sub)
+                            }
+                            className="hidden"
+                          />
+                        </label>
+
+                        {draft.paymentProofDataUrl && draft.paymentProofType !== 'pdf' && (
+                          <img
+                            src={draft.paymentProofDataUrl}
+                            alt={`Payment proof for ${sub.applicationId}`}
+                            className="w-12 h-12 rounded-xl object-cover border border-emerald-300 shadow-sm"
+                          />
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {!isFinalApproved && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleUpdateSubscription(msg, sub, 'WhatsApp Contacted')
+                            }
+                            className="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold transition"
+                          >
+                            Mark WhatsApp Contacted
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleUpdateSubscription(
+                              msg,
+                              sub,
+                              isFinalApproved ? 'Final Approved' : 'Payment Proof Uploaded'
+                            )
+                          }
+                          className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold transition"
+                        >
+                          Save Payment Proof
+                        </button>
+                        {!isFinalApproved && (
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateSubscription(msg, sub, 'Final Approved')}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition shadow-sm"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Upload Proof &amp; Final Approve</span>
+                          </button>
+                        )}
+                        {!isRejected && (
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateSubscription(msg, sub, 'Rejected')}
+                            className="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold transition"
+                          >
+                            Reject
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
+
       {adminTab === 'contacts' && (
         <div className="space-y-3">
-          {contactMessages.length === 0 ? (
+          {helpdeskMessages.length === 0 ? (
             <p className="text-sm text-slate-500 bg-white p-8 rounded-2xl border border-slate-200">
               No contact helpdesk or DPDP grievance messages yet.
             </p>
           ) : (
-            contactMessages.map((msg) => {
+            helpdeskMessages.map((msg) => {
               const isDpdp = String(msg.locationInfo || '').includes('[DPDP Grievance]');
-              const isOwnerApp =
-                msg.status === 'Owner Application' ||
-                msg.status === 'Under Review' ||
-                msg.status === 'Approved' ||
-                String(msg.message || '').includes('Owner Application');
 
               return (
                 <div
@@ -668,19 +1144,6 @@ export default function AdminDashboardView({
                           DPDP Grievance
                         </span>
                       )}
-                      {isOwnerApp && (
-                        <span
-                          className={`px-2 py-0.5 rounded-md border text-[11px] font-bold ${
-                            msg.status === 'Approved' || msg.status === 'Resolved'
-                              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                              : msg.status === 'Under Review'
-                              ? 'bg-sky-50 border-sky-200 text-sky-800'
-                              : 'bg-amber-50 border-amber-200 text-amber-800'
-                          }`}
-                        >
-                          {msg.status || 'Owner Application'}
-                        </span>
-                      )}
                       <span className="text-sm font-bold text-slate-900">{msg.name}</span>
                       <span className="text-xs text-slate-500">({msg.email})</span>
                       <span className="text-[11px] text-slate-400">• {msg.createdAt}</span>
@@ -692,24 +1155,6 @@ export default function AdminDashboardView({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    {isOwnerApp && msg.status !== 'Approved' && msg.status !== 'Resolved' && (
-                      <button
-                        type="button"
-                        onClick={() => handleResolveContact(msg.id, 'Under Review')}
-                        className="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold transition"
-                      >
-                        Under Review
-                      </button>
-                    )}
-                    {isOwnerApp && msg.status !== 'Approved' && (
-                      <button
-                        type="button"
-                        onClick={() => handleResolveContact(msg.id, 'Approved')}
-                        className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
-                      >
-                        Approve
-                      </button>
-                    )}
                     <button
                       type="button"
                       onClick={() => handleResolveContact(msg.id, 'Resolved')}

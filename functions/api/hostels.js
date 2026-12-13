@@ -54,6 +54,9 @@ export async function onRequestPost({ request, env }) {
             x: hostel.coords?.x ?? 50,
             y: hostel.coords?.y ?? 48,
             listingPlan: hostel.listingPlan || 'Free Listing',
+            subscriptionStatus: hostel.subscriptionStatus || '',
+            paymentProofRef: hostel.paymentProofRef || '',
+            finalApprovedAt: hostel.finalApprovedAt || '',
           }),
           hostel.nearbyCollege,
           Number(hostel.distanceKm) || 0.5,
@@ -100,6 +103,37 @@ export async function onRequestPost({ request, env }) {
         .bind(
           `log-${Date.now()}`,
           `Updated hostel (${hostelId}) status to ${verificationStatus}`,
+          adminName || 'WheresMyHostel Admin',
+          new Date().toISOString()
+        )
+        .run();
+      return jsonResponse({ ok: true });
+    }
+
+    if (action === 'update-plan') {
+      const existing = await env.DB.prepare('SELECT coords_json FROM hostels WHERE id = ?')
+        .bind(hostelId)
+        .first();
+      let coordsObj = { x: 50, y: 48 };
+      try {
+        if (existing?.coords_json) coordsObj = JSON.parse(existing.coords_json);
+      } catch {
+        coordsObj = { x: 50, y: 48 };
+      }
+      const nextCoords = {
+        ...coordsObj,
+        listingPlan: body.listingPlan || coordsObj.listingPlan || 'Free Listing',
+        subscriptionStatus: body.subscriptionStatus || coordsObj.subscriptionStatus || '',
+        paymentProofRef: body.paymentProofRef || coordsObj.paymentProofRef || '',
+        finalApprovedAt: body.finalApprovedAt || coordsObj.finalApprovedAt || '',
+      };
+      await env.DB.prepare('UPDATE hostels SET coords_json = ? WHERE id = ?')
+        .bind(JSON.stringify(nextCoords), hostelId)
+        .run();
+      await env.DB.prepare('INSERT INTO audit_logs (id, action, admin, timestamp) VALUES (?, ?, ?, ?)')
+        .bind(
+          `log-${Date.now()}`,
+          `Activated subscription plan (${nextCoords.listingPlan}) for hostel (${hostelId}) [${nextCoords.subscriptionStatus || 'Updated'}]`,
           adminName || 'WheresMyHostel Admin',
           new Date().toISOString()
         )
