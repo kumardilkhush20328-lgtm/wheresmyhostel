@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck, X } from 'lucide-react';
 import { CONTACT_INFO } from '../../data/mockData';
 import { cloudAuth } from '../../services/cloudflareSync';
 
@@ -35,12 +35,14 @@ export default function AuthModal({
   const [phone, setPhone] = useState('');
   const [college, setCollege] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [dpdpConsent, setDpdpConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const handleRoleSwitch = (nextRole) => {
     setRole(nextRole);
     setDpdpConsent(false);
+    setShowPassword(false);
     if (nextRole === 'admin') {
       setMode('login');
       setEmail('');
@@ -333,17 +335,41 @@ export default function AuthModal({
 
           {mode !== 'reset' && (
             <div>
-              <label className="text-xs text-slate-700 font-semibold">
+              <label htmlFor="auth-password-input" className="text-xs text-slate-700 font-semibold">
                 {role === 'admin' ? 'Admin Passkey *' : 'Password *'}
               </label>
-              <input
-                required
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-xs text-slate-900 focus:outline-none"
-              />
+              <div className="relative mt-1">
+                <input
+                  id="auth-password-input"
+                  required
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete={
+                    role === 'admin'
+                      ? 'off'
+                      : mode === 'signup'
+                      ? 'new-password'
+                      : 'current-password'
+                  }
+                  placeholder="••••••••"
+                  className="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-xs text-slate-900 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                  title={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-700 focus:outline-none focus:text-emerald-600 transition"
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="w-4 h-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             </div>
           )}
 
@@ -406,6 +432,7 @@ export default function AuthModal({
               onClick={() => {
                 setMode(mode === 'login' ? 'signup' : 'login');
                 setDpdpConsent(false);
+                setShowPassword(false);
               }}
               className="text-emerald-700 hover:underline font-bold"
             >
