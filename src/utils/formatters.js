@@ -123,7 +123,7 @@ export function buildStudentTeamContactUrl(hostel, studentName = '') {
     `Interested Property: ${hostel?.name || 'Verified Hostel'} (${hostel?.type || 'Student Housing'})`,
     `Location: ${hostel?.city || ''}${hostel?.pincode ? ` - ${hostel.pincode}` : ''}, ${hostel?.state || ''}`,
     `Currently Vacant: ${hostel?.availableSeats ?? '—'} beds`,
-    'Please assist me with visit scheduling and seat admission (₹1,000 admission assistance fee on confirmation).',
+    'Please assist me with visit scheduling and seat admission (100% free for students).',
   ];
   return `https://wa.me/${teamNum}?text=${encodeURIComponent(lines.join('\n'))}`;
 }
@@ -142,7 +142,7 @@ export function buildWhatsAppParentShareUrl(hostel) {
     `Room Rent: ${formatINR(costs.monthlyRent)}/mo`,
     `Mess / Food: ${getMessSummary(hostel)}`,
     `Electricity Bill: ${costs.electricityLabel}`,
-    `Refundable Deposit: ${formatINR(costs.deposit)} | Team Admission Assistance: ₹1,000/student`,
+    `Refundable Deposit: ${formatINR(costs.deposit)} | Student Fee: ₹0 (Free for Students)`,
     `Vacant Seats: ${hostel.availableSeats}/${hostel.totalSeats}`,
     `Admission Support Desk: ${CONTACT_INFO.phoneDisplay}`,
   ].join('\n');

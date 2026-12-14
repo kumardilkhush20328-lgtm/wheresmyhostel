@@ -94,10 +94,10 @@ export default function CompareModal({ hostels, onClose, onRemove, onSelectHoste
                   ))}
                 </tr>
                 <tr>
-                  <td className="py-3.5 px-4 text-slate-500 font-medium">Admission Assistance Fee</td>
+                  <td className="py-3.5 px-4 text-slate-500 font-medium">Student Brokerage Fee</td>
                   {hostels.map((h) => (
-                    <td key={h.id} className="py-3.5 px-4 font-bold text-amber-700">
-                      ₹1,000 / student (Team Assisted)
+                    <td key={h.id} className="py-3.5 px-4 font-bold text-emerald-700">
+                      ₹0 (Free for Students)
                     </td>
                   ))}
                 </tr>

@@ -89,8 +89,8 @@ export default function LegalModal({ onClose, currentUser, onGoToDataRights }) {
             <p>
               Accounts are intended for individuals aged 18+ (or students registering with parent/guardian
               involvement). {CONTACT_INFO.domain} performs <strong>zero behavioral monitoring</strong>{' '}
-              or third-party targeted advertising, protects student/owner contact privacy, and applies a{' '}
-              <strong>₹1,000 per-student admission assistance fee</strong> only upon confirmed admission.
+              or third-party targeted advertising, never charges a rupee to students (<strong>₹0 student fee</strong>),
+              and protects direct contact privacy under team-assisted admission coordination.
             </p>
           </div>
 

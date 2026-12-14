@@ -25,17 +25,18 @@ export const OWNER_OFFER_CONFIG = {
   partnerAmountInr: 999,
   standardAmountInr: 5999,
   freeAmountInr: 0,
-  studentAdmissionFeeInr: 1000,
+  freeListingOwnerCommissionInr: 1000,
+  studentFeeInr: 0,
   gstPercent: 0,
   gstNote: 'GST (0% — Currently Not Charged)',
 };
 
 export const PAID_PLAN_INCLUSIONS = [
+  '0% per-student brokerage & commission (pure subscription plan)',
   'Verified badge (Govt ID + PAN verified)',
   'Live vacancy listing the owner can update themselves',
-  'Team-assisted lead log: profile views & student seat requests routed by WheresMyHostel',
-  'Analytics: views vs enquiries',
-  'Priority placement in search results',
+  'Team-assisted lead log: profile views & student seat requests via WheresMyHostel',
+  'Priority placement + analytics (views vs enquiries)',
 ];
 
 export const OWNER_ONBOARDING_STEPS = [
@@ -71,24 +72,25 @@ export const OWNER_PLANS = [
     id: 'Free Listing',
     portalId: 'Free Listing',
     name: 'Free Listing',
-    portalLabel: 'Free Listing',
+    portalLabel: 'Free Listing (₹1,000/student by Owner)',
     priceInr: 0,
     regularAnchorInr: 0,
-    priceLabel: '₹0',
-    periodLabel: 'Zero cost',
-    subtitle: 'Basic hostel presence at zero cost.',
-    renewalNote: 'Zero annual charge • Upgrade anytime',
+    perStudentCommissionInr: OWNER_OFFER_CONFIG.freeListingOwnerCommissionInr,
+    priceLabel: '₹0 Upfront',
+    periodLabel: '₹1,000 / student on admission',
+    subtitle: '₹0 upfront listing fee — Owner pays ₹1,000 brokerage per confirmed student admission (₹0 for students).',
+    renewalNote: '₹0 annual charge • Owner pays ₹1,000/admitted student • Students pay ₹0',
     isPaid: false,
     highlighted: false,
     includes: [
       'Basic hostel listing in student search',
-      'Zero annual listing fee (₹0)',
+      '₹0 upfront subscription fee (students also pay ₹0)',
       'Live vacant seat updates via Owner Portal',
-      'Team-assisted student admissions (₹1,000 paid by student on admission)',
+      'Owner pays ₹1,000 brokerage per confirmed student admission',
     ],
     excludes: [
-      'No lead dashboard (no enquiry analytics log)',
-      'No analytics (views vs enquiries)',
+      '₹1,000 per-student owner brokerage applies on admissions',
+      'No lead dashboard or analytics (views vs enquiries)',
       'No priority placement in search results',
     ],
   },
@@ -96,14 +98,15 @@ export const OWNER_PLANS = [
     id: 'Partner PGs / Hostels',
     portalId: 'Partner PGs / Hostels (Paid)',
     name: 'Partner PGs / Hostels',
-    portalLabel: 'Paid Plan — Partner PGs / Hostels',
+    portalLabel: 'Paid Plan — Partner PGs / Hostels (0% Commission)',
     badge: `Partner PGs / Hostels Offer, first ${OWNER_OFFER_CONFIG.partnerTotalSpots} listings only`,
     priceInr: OWNER_OFFER_CONFIG.partnerAmountInr,
     regularAnchorInr: OWNER_OFFER_CONFIG.standardAmountInr,
+    perStudentCommissionInr: 0,
     priceLabel: `₹${OWNER_OFFER_CONFIG.partnerAmountInr.toLocaleString('en-IN')} / Year 1`,
-    periodLabel: 'for the first year',
-    subtitle: 'Includes everything in Standard at our Year-1 Partner PG / Hostel rate.',
-    renewalNote: `Standard price: ₹${OWNER_OFFER_CONFIG.standardAmountInr.toLocaleString('en-IN')}/year on Year 2+ renewal • First ${OWNER_OFFER_CONFIG.partnerTotalSpots} listings only • ₹1,000/student paid by student on admission`,
+    periodLabel: 'for the first year (0% brokerage)',
+    subtitle: 'Pure annual subscription — 0% brokerage & 0% commission per student admission.',
+    renewalNote: `Standard price: ₹${OWNER_OFFER_CONFIG.standardAmountInr.toLocaleString('en-IN')}/year on Year 2+ renewal • Zero per-student brokerage/commission • Students pay ₹0`,
     isPaid: true,
     highlighted: true,
     includes: [...PAID_PLAN_INCLUSIONS],
@@ -113,13 +116,14 @@ export const OWNER_PLANS = [
     id: 'Standard',
     portalId: 'Standard (Paid)',
     name: 'Standard',
-    portalLabel: 'Paid Plan — Standard Annual',
+    portalLabel: 'Paid Plan — Standard Annual (0% Commission)',
     priceInr: OWNER_OFFER_CONFIG.standardAmountInr,
     regularAnchorInr: OWNER_OFFER_CONFIG.standardAmountInr,
+    perStudentCommissionInr: 0,
     priceLabel: `₹${OWNER_OFFER_CONFIG.standardAmountInr.toLocaleString('en-IN')} / Year`,
-    periodLabel: 'per year',
-    subtitle: 'Regular annual plan — also the Year 2+ renewal rate for Partner PGs / Hostels.',
-    renewalNote: 'Manual annual renewal • Zero auto-debit • ₹1,000/student paid by student on confirmed admission',
+    periodLabel: 'per year (0% brokerage)',
+    subtitle: 'Pure annual subscription — zero brokerage & zero per-student commission.',
+    renewalNote: 'Manual annual renewal • Zero auto-debit • Zero per-student brokerage/commission • Students pay ₹0',
     isPaid: true,
     highlighted: false,
     includes: [...PAID_PLAN_INCLUSIONS],
@@ -141,12 +145,12 @@ export const OWNER_PORTAL_PLANS = OWNER_PLANS.map((plan) => ({
 }));
 
 export const OWNER_PAGE_SEO = {
-  title: 'For Hostel Owners — Partner PGs / Hostels & Team-Assisted Admissions | WheresMyHostel.com',
+  title: 'For Hostel Owners — Subscription Plans (0% Commission) & Free Listing | WheresMyHostel.com',
   description:
-    'Fill empty student hostel and PG seats with team-assisted admissions. Compare Free, Partner PGs / Hostels (₹999 Year 1), and Standard (₹5,999/yr) plans; ₹1,000 student admission assistance per confirmed seat.',
-  ogTitle: 'For Hostel & PG Owners — Team-Assisted Student Admissions | WheresMyHostel.com',
+    'Students always pay ₹0. Choose subscription-only plans — Partner PGs / Hostels (₹999 Year 1) or Standard (₹5,999/yr) with 0% commission — or Free Listing (₹0 upfront, ₹1,000 paid by owner per confirmed student admission).',
+  ogTitle: 'For Hostel & PG Owners — 0% Commission Subscription & Free Listing | WheresMyHostel.com',
   ogDescription:
-    'Govt ID & PAN verified hostel listings, live vacancy control, views vs enquiries analytics, priority placement, and team-coordinated admissions.',
+    'Govt ID & PAN verified hostel listings. Students never pay any fee; owners choose 0% commission annual subscriptions or ₹1,000/admission Free Listing.',
   ogUrl: 'https://wheresmyhostel.com/#/for-owners',
 };
 
@@ -155,15 +159,15 @@ export function getOwnerFaqs(contactInfo) {
   return [
     {
       q: 'I already get students through other ways',
-      a: 'Most hostel owners use word of mouth or local contacts during peak weeks—and still end up with empty beds later. WheresMyHostel runs alongside what you already do, pre-screens students through our team, lets you show live vacant seats, and tracks exact profile views vs enquiries.',
+      a: 'Most hostel owners use word of mouth or local contacts during peak weeks—and still end up with empty beds later. WheresMyHostel runs alongside what you already do: paid subscription plans carry 0% per-student brokerage, while students always pay ₹0.',
     },
     {
       q: 'What are the steps for listing & plan activation',
       a: `Activation follows 5 clear steps: (1) Details Fill, (2) Document Verification (Residence Certificate + Gov ID PDF), (3) Document Review, (4) Payment via our official WhatsApp desk (${whatsappDisplay}) for paid plans, and (5) Payment Verification & Authorisation.`,
     },
     {
-      q: 'How do student enquiries & ₹1,000 per-student admission assistance work',
-      a: `Students cannot view direct owner phone numbers. They send their name and hostel choice to WheresMyHostel (${whatsappDisplay}), our team verifies and assists them through visits, and students pay ₹${OWNER_OFFER_CONFIG.studentAdmissionFeeInr.toLocaleString('en-IN')} admission assistance fee per confirmed seat.`,
+      q: 'How does brokerage work on Free Listing vs Paid Subscriptions',
+      a: `WheresMyHostel NEVER charges a single rupee to students (₹0 student fee always). On the ₹0 Free Listing plan, the hostel owner pays ₹${OWNER_OFFER_CONFIG.freeListingOwnerCommissionInr.toLocaleString('en-IN')} brokerage to WheresMyHostel per confirmed student admission. Partner PGs / Hostels (₹999/yr) and Standard (₹5,999/yr) are pure subscription plans with 0% brokerage and 0% per-student commission. Our team (${whatsappDisplay}) coordinates all student visits directly.`,
     },
     {
       q: 'What happens after the first year',

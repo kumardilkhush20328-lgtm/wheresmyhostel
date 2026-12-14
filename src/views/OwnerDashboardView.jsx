@@ -1067,8 +1067,8 @@ export default function OwnerDashboardView({
                     </div>
                     <div className="text-slate-600">
                       {selectedBill.plan.isPaid
-                        ? 'Steps: Details Fill → Document Verification → Document Review → Payment → Payment Verification & Authorisation.'
-                        : 'Zero annual charge — free basic directory listing.'}
+                        ? 'Pure subscription plan (0% brokerage/commission) • Steps: Details Fill → Document Verification → Document Review → Payment → Payment Verification & Authorisation.'
+                        : '₹0 annual charge — Owner pays ₹1,000 brokerage per confirmed student admission (Students pay ₹0).'}
                     </div>
                   </div>
                   <button

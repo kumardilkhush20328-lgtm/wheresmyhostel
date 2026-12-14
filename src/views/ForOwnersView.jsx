@@ -252,9 +252,9 @@ export default function ForOwnersView({
             </h1>
 
             <p className="text-slate-600 text-base sm:text-lg max-w-2xl leading-relaxed">
-              Show parents and students a Govt ID &amp; PAN verified listing, update vacant beds in
-              real time, and let our team screen &amp; route serious students—so you only meet
-              genuine admissions.
+              Students always pay ₹0 on {CONTACT_INFO.domain}. Choose our pure subscription plans
+              (0% brokerage &amp; 0% commission per student) or start free upfront on Free Listing
+              (₹1,000 paid by owner per confirmed student admission).
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -276,8 +276,8 @@ export default function ForOwnersView({
               </button>
             </div>
             <p className="text-xs sm:text-sm font-medium text-slate-600">
-              First {partnerTotalSpots} Partner PGs / Hostels at ₹999 (Year 1) — transparent annual
-              plans with ₹1,000/student team admission assistance paid by the student upon confirmation.
+              First {partnerTotalSpots} Partner PGs / Hostels at ₹999 (Year 1) — pure subscription
+              with 0% per-student brokerage &amp; commission. Students pay ₹0 always.
             </p>
           </div>
 
@@ -404,7 +404,7 @@ export default function ForOwnersView({
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="max-w-2xl space-y-2">
             <span className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-              Transparent Owner Plans • Team-Assisted Admissions
+              ₹0 For Students • Subscription Plans = 0% Commission
             </span>
             <h2
               id="owner-pricing-heading"

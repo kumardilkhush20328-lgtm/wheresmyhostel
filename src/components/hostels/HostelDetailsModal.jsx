@@ -336,9 +336,9 @@ export default function HostelDetailsModal({
                     </span>
                   </div>
 
-                  <div className="flex justify-between text-amber-800 font-semibold">
-                    <span>Admission Assistance / Brokerage</span>
-                    <span className="tabular-nums">₹1,000 / student</span>
+                  <div className="flex justify-between text-emerald-700 font-semibold">
+                    <span>Student Brokerage / Platform Fee</span>
+                    <span>₹0 (Free for Students)</span>
                   </div>
 
                   <div className="pt-2 border-t border-slate-100 flex justify-between items-center">
@@ -348,8 +348,7 @@ export default function HostelDetailsModal({
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500 leading-snug">
-                    Browsing &amp; enquiries are free; ₹1,000 per-student admission assistance fee applies
-                    only upon confirmed admission via our team.
+                    100% free for students — WheresMyHostel never takes a single rupee from students.
                   </p>
                 </div>
               </div>
@@ -570,7 +569,7 @@ export default function HostelDetailsModal({
                     Send Name &amp; Request Admission
                   </h3>
                   <p className="text-[11px] text-slate-600">
-                    Team-assisted by WheresMyHostel ({CONTACT_INFO.phoneDisplay}) • ₹1,000/student on confirmed admission
+                    Team-assisted by WheresMyHostel ({CONTACT_INFO.phoneDisplay}) • ₹0 Fee for Students
                   </p>
                 </div>
               </div>
@@ -692,8 +691,8 @@ export default function HostelDetailsModal({
                     />
                     <span>
                       I freely consent (DPDP Act 2023) to share my student name, phone, and hostel
-                      preference with the <strong>WheresMyHostel Admission Team</strong> (₹1,000 per
-                      confirmed student admission assistance) to coordinate my stay.
+                      preference with the <strong>WheresMyHostel Admission Team</strong> to
+                      coordinate my stay (100% Free / ₹0 for students).
                     </span>
                   </label>
 

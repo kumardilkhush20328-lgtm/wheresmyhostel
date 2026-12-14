@@ -64,10 +64,10 @@ const VIEW_TO_HASH = {
 const DEFAULT_SEO = {
   title: 'WheresMyHostel.com — Verified Student Hostels & PGs Across India',
   description:
-    'Find document-verified student hostels and PGs near your college in India. Live vacant seat tracking, transparent rent and mess breakdown, and team-assisted admissions at wheresmyhostel.com.',
+    'Find document-verified student hostels and PGs near your college in India. ₹0 fee for students, transparent rent and mess breakdown, and team-assisted admissions at wheresmyhostel.com.',
   ogTitle: 'WheresMyHostel.com — Find Your Hostel, Find Your Home',
   ogDescription:
-    'Team-assisted verified student hostel & PG discovery platform with Govt ID & PAN checked properties across India.',
+    '₹0 student fee, Govt ID & PAN checked student hostel & PG discovery platform with team-assisted admissions across India.',
   ogUrl: 'https://wheresmyhostel.com',
 };
 

@@ -133,13 +133,13 @@ export default function HomeView({
 
               <h1 className="font-display text-3xl sm:text-5xl lg:text-[3.4rem] font-extrabold tracking-tight text-slate-900 leading-[1.1]">
                 Find Your Verified Hostel Near Campus,{' '}
-                <span className="text-emerald-600">Team-Verified Stays.</span>
+                <span className="text-emerald-600">₹0 For Students.</span>
               </h1>
 
               <p className="text-slate-600 text-base sm:text-lg max-w-xl leading-relaxed">
-                Explore KYC-verified hostels across India with transparent room vs. mess options and
-                live vacant beds. Send your student name to our team for guided visits and confirmed
-                admission (₹1,000/student assistance fee).
+                WheresMyHostel never takes a single rupee from students. Explore KYC-verified hostels
+                with transparent room vs. mess &amp; electricity terms, and send your name to our
+                team for guided visits and seat confirmation.
               </p>
 
               {/* Quick Campus Hub Pills */}
@@ -519,8 +519,8 @@ export default function HomeView({
               },
               {
                 Graphic: ZeroBrokerageSvg,
-                title: '₹1,000/Student Assistance & Clear Mess',
-                desc: 'Free browsing for students with ₹1,000 admission assistance only on seat confirmation, plus transparent Room vs. Mess and electricity details.',
+                title: '₹0 For Students & Clear Mess',
+                desc: 'We never take a rupee from students. Inspect transparent Room Only or Room + Mess pricing and electricity terms upfront.',
               },
               {
                 Graphic: LiveBedsSvg,

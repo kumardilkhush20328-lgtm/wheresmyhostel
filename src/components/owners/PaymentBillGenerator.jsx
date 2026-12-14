@@ -83,7 +83,11 @@ function downloadPrintableBill({ bill, details, quoteRef }) {
         <strong>Payment &amp; Authorisation:</strong><br/>
         WhatsApp Payment Desk (${escapeHtml(OWNER_OFFER_CONFIG.whatsappDisplay)})<br/>
         Subject to Document &amp; Payment Verification<br/>
-        Student Admission Assistance: ₹${OWNER_OFFER_CONFIG.studentAdmissionFeeInr.toLocaleString('en-IN')} / Student (Paid by Student)
+        ${
+          bill.perStudentCommissionInr > 0
+            ? `Owner pays ₹${bill.perStudentCommissionInr.toLocaleString('en-IN')}/student on admission (Students pay ₹0)`
+            : 'Pure Subscription • 0% Per-Student Commission (Students pay ₹0)'
+        }
       </div>
     </div>
 
@@ -105,8 +109,12 @@ function downloadPrintableBill({ bill, details, quoteRef }) {
             : ''
         }
         <tr>
-          <td>Per-Student Admission Commission / Brokerage (Paid by Student on Confirmed Admission)</td>
-          <td class="num">₹${OWNER_OFFER_CONFIG.studentAdmissionFeeInr.toLocaleString('en-IN')} / student</td>
+          <td>Per-Student Admission Brokerage (Paid by Owner on Admission • Free for Students)</td>
+          <td class="num">${
+            bill.perStudentCommissionInr > 0
+              ? `₹${bill.perStudentCommissionInr.toLocaleString('en-IN')} / student (Owner)`
+              : '₹0 (0% — Pure Subscription)'
+          }</td>
         </tr>
         <tr>
           <td>${escapeHtml(OWNER_OFFER_CONFIG.gstNote)}</td>
@@ -350,11 +358,11 @@ export default function PaymentBillGenerator({
           </div>
 
           <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-950 leading-relaxed">
-            <strong>Flat Hostel Plan + Team-Assisted Admissions:</strong> Chahe aapke hostel me 10
-            beds hon ya 100 beds, owner subscription fee same rehti hai. Direct contact hide rehta hai
-            aur confirmed admission par student{' '}
-            <strong>₹{OWNER_OFFER_CONFIG.studentAdmissionFeeInr.toLocaleString('en-IN')}/student</strong>{' '}
-            admission assistance pay karta hai.
+            <strong>Zero Fees for Students:</strong> Students ko website par ₹1 bhi nahi dena
+            padta (<strong>₹0 Student Fee</strong>). <strong>Free Listing (₹0)</strong> par
+            confirmed admission par <strong>Owner ₹1,000/student brokerage</strong> pay karta hai;{' '}
+            <strong>Partner PGs / Hostels (₹999)</strong> aur{' '}
+            <strong>Standard (₹5,999)</strong> 100% subscription-based hain — <strong>0% brokerage &amp; 0% commission</strong>!
           </div>
         </div>
 
@@ -434,10 +442,16 @@ export default function PaymentBillGenerator({
                   )}
                   <tr>
                     <td className="py-2.5 text-slate-600">
-                      Per-Student Admission Commission / Brokerage (Paid by Student)
+                      Per-Student Admission Brokerage (Always ₹0 for Students)
                     </td>
-                    <td className="py-2.5 text-right font-semibold text-amber-700 tabular-nums">
-                      ₹{OWNER_OFFER_CONFIG.studentAdmissionFeeInr.toLocaleString('en-IN')} / student
+                    <td
+                      className={`py-2.5 text-right font-semibold tabular-nums ${
+                        bill.perStudentCommissionInr > 0 ? 'text-amber-700' : 'text-emerald-700'
+                      }`}
+                    >
+                      {bill.perStudentCommissionInr > 0
+                        ? `₹${bill.perStudentCommissionInr.toLocaleString('en-IN')} / student (Owner Pays)`
+                        : '₹0 (0% — Pure Subscription)'}
                     </td>
                   </tr>
                   <tr>

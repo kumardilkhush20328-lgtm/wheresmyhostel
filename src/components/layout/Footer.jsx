@@ -19,14 +19,14 @@ export default function Footer({
             <BrandLogo />
             <p className="text-slate-600 text-sm max-w-md leading-relaxed">
               India’s student accommodation discovery platform connecting college students with
-              KYC-verified Hostel &amp; PG properties through our dedicated admission team. Flat
-              ₹1,000 per-student admission assistance on confirmation, transparent room vs. mess
-              options, and clear separate electricity billing.
+              KYC-verified Hostel &amp; PG properties through our admission team. 100% free for
+              students (₹0 student fee), transparent room vs. mess options, and clear separate
+              electricity billing.
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                <span>Team-Assisted Admission • ₹1,000 / Student</span>
+                <span>₹0 For Students • Team-Assisted Admissions</span>
               </div>
             </div>
           </div>

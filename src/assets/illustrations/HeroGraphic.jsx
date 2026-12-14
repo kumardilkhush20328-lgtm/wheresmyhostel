@@ -47,7 +47,7 @@ export default function HeroGraphic({ totalVerifiedCount }) {
             </div>
             <div className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1 mt-0.5">
               <Sparkles className="w-3 h-3" />
-              <span>Team Assisted • ₹1,000/student on admission</span>
+              <span>₹0 For Students • Team Assisted</span>
             </div>
           </div>
         </div>
@@ -61,7 +61,7 @@ export default function HeroGraphic({ totalVerifiedCount }) {
         </div>
         <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 shadow-soft">
           <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span className="text-xs font-bold text-slate-800">Team Assisted</span>
+          <span className="text-xs font-bold text-slate-800">₹0 For Students</span>
         </div>
       </div>
     </div>

@@ -48,6 +48,7 @@ export function calculateSubscriptionBill(planInput) {
       : 0;
   const gstInr = Math.round((subtotalInr * gstPercent) / 100);
   const totalPayableInr = subtotalInr + gstInr;
+  const perStudentCommissionInr = Number(plan.perStudentCommissionInr) || 0;
 
   return {
     plan,
@@ -59,6 +60,7 @@ export function calculateSubscriptionBill(planInput) {
     gstPercent,
     gstInr,
     totalPayableInr,
+    perStudentCommissionInr,
     includes: plan.includes || [],
     excludes: plan.excludes || [],
     renewalNote: plan.renewalNote || '',
