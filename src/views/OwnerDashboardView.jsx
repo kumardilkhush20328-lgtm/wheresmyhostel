@@ -205,16 +205,18 @@ export default function OwnerDashboardView({
     const isRoomOnly = form.messPlanType === 'Room Only (No Food)';
     const chosenPlan = form.listingPlan || 'Free Listing';
     const isPaidPlan =
+      String(chosenPlan).includes('Partner') ||
       String(chosenPlan).includes('Pioneer') ||
       String(chosenPlan).includes('Campus') ||
       String(chosenPlan).includes('Founding') ||
       String(chosenPlan).includes('Standard') ||
       String(chosenPlan).includes('Paid');
-    const switchedToPaid =
-      isPaidPlan && (!existing || !String(existing.listingPlan || '').includes('Paid'));
-    const nextSubscriptionStatus = switchedToPaid
-      ? 'Pending WhatsApp Contact'
-      : existing?.subscriptionStatus || (isPaidPlan ? 'Pending WhatsApp Contact' : '');
+    const shouldCreateOwnerQuery =
+      !existing || String(existing.listingPlan || '') !== chosenPlan;
+    const nextSubscriptionStatus =
+      isPaidPlan && (!existing || String(existing.listingPlan || '') !== chosenPlan)
+        ? 'Pending Payment & Authorisation'
+        : existing?.subscriptionStatus || (isPaidPlan ? 'Pending Payment & Authorisation' : '');
 
     const hostelData = {
       id: editingHostelId || `h-${Date.now()}`,
@@ -278,7 +280,7 @@ export default function OwnerDashboardView({
         await cloudHostelAction({ action: 'upsert', hostel: hostelData });
       }
 
-      if (switchedToPaid && onSubmitOwnerApplication) {
+      if (shouldCreateOwnerQuery && onSubmitOwnerApplication) {
         const bill = calculateSubscriptionBill(chosenPlan);
         const appId = `WMH-SUB-${String(Date.now()).slice(-6)}`;
         await onSubmitOwnerApplication({
@@ -300,8 +302,8 @@ export default function OwnerDashboardView({
             amountInr: bill.subtotalInr,
             gstInr: bill.gstInr,
             totalInr: bill.totalPayableInr,
-            paymentMode: `WhatsApp Team (${OWNER_OFFER_CONFIG.whatsappDisplay})`,
-            paymentStatus: 'Pending WhatsApp Contact',
+            paymentMode: `WhatsApp (${OWNER_OFFER_CONFIG.whatsappDisplay})`,
+            paymentStatus: isPaidPlan ? 'Pending Payment & Authorisation' : 'Free Listing Submitted',
             includes: bill.includes,
             submittedAt: new Date().toISOString(),
           }),
@@ -314,18 +316,18 @@ export default function OwnerDashboardView({
           prev.map((h) => (h.id === editingHostelId ? { ...h, ...hostelData } : h))
         );
         showToast(
-          switchedToPaid
-            ? `Hostel updated & paid subscription query sent! Our team will contact you on WhatsApp (${OWNER_OFFER_CONFIG.whatsappDisplay}).`
+          shouldCreateOwnerQuery && isPaidPlan
+            ? `Hostel updated & ${chosenPlan} query logged!`
             : 'Hostel listing & plan updated successfully!'
         );
       } else {
         setHostels((prev) => [hostelData, ...prev]);
         showToast(
           isPaidPlan
-            ? `Hostel submitted (${hostelData.listingPlan})! Our team will contact you on WhatsApp (${OWNER_OFFER_CONFIG.whatsappDisplay}) for payment verification.`
+            ? `Hostel submitted (${hostelData.listingPlan})! Proceed with Document Verification & Payment.`
             : isOwnerApproved
             ? `Verified Hostel published live (${hostelData.listingPlan})!`
-            : `Hostel application submitted (${hostelData.listingPlan})! Status: Pending KYC & Admin Verification.`
+            : `Hostel details filled (${hostelData.listingPlan})! Next: Document Verification.`
         );
       }
 
@@ -561,6 +563,7 @@ export default function OwnerDashboardView({
         const activePlan = primaryHostel?.listingPlan || 'Not selected yet';
         const activeBill = calculateSubscriptionBill(activePlan);
         const isPaidSelected =
+          String(activePlan).includes('Partner') ||
           String(activePlan).includes('Pioneer') ||
           String(activePlan).includes('Campus') ||
           String(activePlan).includes('Founding') ||
@@ -792,6 +795,7 @@ export default function OwnerDashboardView({
                             </span>
                             <span
                               className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                                String(h.listingPlan || '').includes('Partner') ||
                                 String(h.listingPlan || '').includes('Pioneer') ||
                                 String(h.listingPlan || '').includes('Campus') ||
                                 String(h.listingPlan || '').includes('Founding') ||
@@ -975,8 +979,8 @@ export default function OwnerDashboardView({
                 1. Choose Your Listing Plan (Free vs Paid) *
               </legend>
               <span className="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold tabular-nums">
-                Only {OWNER_OFFER_CONFIG.pioneerSpotsRemaining} of{' '}
-                {OWNER_OFFER_CONFIG.pioneerTotalSpots} Campus Pioneer spots left
+                Only {OWNER_OFFER_CONFIG.partnerSpotsRemaining} of{' '}
+                {OWNER_OFFER_CONFIG.partnerTotalSpots} Partner PGs / Hostels spots left
               </span>
             </div>
 

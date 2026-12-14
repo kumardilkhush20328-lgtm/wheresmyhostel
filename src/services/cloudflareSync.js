@@ -1,14 +1,41 @@
 /**
- * Cloudflare Pages Functions + D1 sync service.
- * Automatically checks `/api/health` on startup:
- * - When deployed on Cloudflare Pages with D1 (`DB` binding), all reads/writes sync live across devices and Admin Portal.
- * - When running locally without Wrangler/D1, falls back cleanly to browser localStorage persistence.
+ * Pages Functions + D1 sync service.
  */
 
+const ADMIN_TOKEN_KEY = 'wmh_admin_session_token';
+
+export function getAdminSessionToken() {
+  try {
+    return typeof window !== 'undefined' ? window.sessionStorage.getItem(ADMIN_TOKEN_KEY) || '' : '';
+  } catch {
+    return '';
+  }
+}
+
+export function setAdminSessionToken(token) {
+  try {
+    if (typeof window === 'undefined') return;
+    if (token) window.sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
+    else window.sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+  } catch {
+    // Ignore sessionStorage errors
+  }
+}
+
+export function clearAdminSessionToken() {
+  setAdminSessionToken('');
+}
+
 async function requestJson(url, options = {}) {
+  const token = getAdminSessionToken();
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(options.headers || {}),
+  };
   const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
     ...options,
+    headers,
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -35,10 +62,14 @@ export async function fetchSyncedState({ scope = 'public', userId = '' } = {}) {
 }
 
 export async function cloudAuth(payload) {
-  return requestJson('./api/auth', {
+  const res = await requestJson('./api/auth', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+  if (res?.adminToken) {
+    setAdminSessionToken(res.adminToken);
+  }
+  return res;
 }
 
 export async function cloudKycAction(payload) {

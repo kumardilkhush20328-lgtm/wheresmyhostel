@@ -1,4 +1,4 @@
-import { jsonResponse, mapHostelRow, mapUserRow } from './_utils';
+import { jsonResponse, mapHostelRow, mapUserRow, verifyAdminRequest } from './_utils';
 
 export async function onRequestGet({ request, env }) {
   if (!env?.DB) {
@@ -25,6 +25,10 @@ export async function onRequestGet({ request, env }) {
     }));
 
     if (scope === 'admin') {
+      const isAdmin = await verifyAdminRequest(request, env);
+      if (!isAdmin) {
+        return jsonResponse({ ok: false, error: 'Admin sign-in required.' }, 401);
+      }
       const [usersRes, enqRes, fbRes, msgRes, logRes] = await Promise.all([
         env.DB.prepare('SELECT * FROM users ORDER BY created_at DESC').all(),
         env.DB.prepare('SELECT * FROM enquiries ORDER BY created_at DESC').all(),

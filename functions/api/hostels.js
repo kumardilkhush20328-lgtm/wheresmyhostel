@@ -1,4 +1,4 @@
-import { jsonResponse } from './_utils';
+import { jsonResponse, verifyAdminRequest } from './_utils';
 
 export async function onRequestPost({ request, env }) {
   if (!env?.DB) {
@@ -8,6 +8,13 @@ export async function onRequestPost({ request, env }) {
   try {
     const body = await request.json();
     const { action, hostel, hostelId, availableSeats, verificationStatus, adminName } = body;
+
+    if (['moderate', 'update-plan', 'delete-many'].includes(action)) {
+      const isAdmin = await verifyAdminRequest(request, env);
+      if (!isAdmin) {
+        return jsonResponse({ ok: false, error: 'Admin sign-in required.' }, 401);
+      }
+    }
 
     if (action === 'upsert' && hostel) {
       await env.DB.prepare(
@@ -142,8 +149,31 @@ export async function onRequestPost({ request, env }) {
     }
 
     if (action === 'delete') {
+      await env.DB.prepare('DELETE FROM enquiries WHERE hostel_id = ?').bind(hostelId).run();
+      await env.DB.prepare('DELETE FROM reviews WHERE hostel_id = ?').bind(hostelId).run();
       await env.DB.prepare('DELETE FROM hostels WHERE id = ?').bind(hostelId).run();
       return jsonResponse({ ok: true });
+    }
+
+    if (action === 'delete-many') {
+      const hostelIds = Array.isArray(body.hostelIds) ? body.hostelIds.filter(Boolean) : [];
+      if (hostelIds.length === 0) {
+        return jsonResponse({ ok: false, error: 'No hostel IDs selected.' }, 400);
+      }
+      for (const hid of hostelIds) {
+        await env.DB.prepare('DELETE FROM enquiries WHERE hostel_id = ?').bind(hid).run();
+        await env.DB.prepare('DELETE FROM reviews WHERE hostel_id = ?').bind(hid).run();
+        await env.DB.prepare('DELETE FROM hostels WHERE id = ?').bind(hid).run();
+      }
+      await env.DB.prepare('INSERT INTO audit_logs (id, action, admin, timestamp) VALUES (?, ?, ?, ?)')
+        .bind(
+          `log-${Date.now()}`,
+          `Admin deleted ${hostelIds.length} hostel/PG listing(s): ${hostelIds.join(', ')}`,
+          adminName || 'WheresMyHostel Admin',
+          new Date().toISOString()
+        )
+        .run();
+      return jsonResponse({ ok: true, deletedIds: hostelIds });
     }
 
     return jsonResponse({ ok: false, error: 'Unsupported hostel action.' }, 400);

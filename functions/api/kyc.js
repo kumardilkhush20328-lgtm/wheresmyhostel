@@ -1,4 +1,4 @@
-import { jsonResponse, mapUserRow } from './_utils';
+import { jsonResponse, mapUserRow, verifyAdminRequest } from './_utils';
 
 export async function onRequestPost({ request, env }) {
   if (!env?.DB) {
@@ -8,6 +8,13 @@ export async function onRequestPost({ request, env }) {
   try {
     const body = await request.json();
     const { action } = body;
+
+    if (['approve', 'reject', 'purge'].includes(action)) {
+      const isAdmin = await verifyAdminRequest(request, env);
+      if (!isAdmin) {
+        return jsonResponse({ ok: false, error: 'Admin sign-in required for KYC actions.' }, 401);
+      }
+    }
 
     if (action === 'submit') {
       const { userId, isManager, documents } = body;

@@ -16,6 +16,83 @@ export async function hashPassword(password) {
     .join('');
 }
 
+async function importHmacKey(secret) {
+  const keyBytes = new TextEncoder().encode(String(secret || ''));
+  return crypto.subtle.importKey(
+    'raw',
+    keyBytes,
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign', 'verify']
+  );
+}
+
+function toBase64Url(bytes) {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function fromBase64Url(str) {
+  const padded = String(str).replace(/-/g, '+').replace(/_/g, '/');
+  const bin = atob(padded);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) {
+    out[i] = bin.charCodeAt(i);
+  }
+  return out;
+}
+
+export async function signAdminToken(email, secret) {
+  if (!secret) return '';
+  const payload = {
+    email: String(email || '').trim().toLowerCase(),
+    role: 'admin',
+    exp: Date.now() + 12 * 60 * 60 * 1000,
+  };
+  const payloadB64 = toBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
+  const key = await importHmacKey(secret);
+  const sigBuf = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payloadB64));
+  const sigB64 = toBase64Url(new Uint8Array(sigBuf));
+  return `${payloadB64}.${sigB64}`;
+}
+
+export async function verifyAdminRequest(request, env) {
+  const secret = env?.ADMIN_PASSKEY;
+  if (!secret) return false;
+  const authHeader = request.headers.get('Authorization') || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  if (!token || !token.includes('.')) return false;
+
+  try {
+    const [payloadB64, sigB64] = token.split('.');
+    if (!payloadB64 || !sigB64) return false;
+    const key = await importHmacKey(secret);
+    const sigBytes = fromBase64Url(sigB64);
+    const valid = await crypto.subtle.verify(
+      'HMAC',
+      key,
+      sigBytes,
+      new TextEncoder().encode(payloadB64)
+    );
+    if (!valid) return false;
+
+    const decoded = JSON.parse(new TextDecoder().decode(fromBase64Url(payloadB64)));
+    const expectedEmail = String(env.ADMIN_EMAIL || 'wheresmyhostel@gmail.com')
+      .trim()
+      .toLowerCase();
+    return (
+      decoded?.role === 'admin' &&
+      decoded?.email === expectedEmail &&
+      Number(decoded?.exp) > Date.now()
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function safeJsonParse(raw, fallback) {
   try {
     return raw ? JSON.parse(raw) : fallback;

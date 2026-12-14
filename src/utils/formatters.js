@@ -168,6 +168,7 @@ export function sanitizeNumericInput(rawValue, allowDecimal = false) {
 export function getSubscriptionPriorityRank(hostel) {
   const plan = String(hostel?.listingPlan || hostel?.coords?.listingPlan || '').toLowerCase();
   if (
+    plan.includes('partner') ||
     plan.includes('pioneer') ||
     plan.includes('campus') ||
     plan.includes('founding') ||

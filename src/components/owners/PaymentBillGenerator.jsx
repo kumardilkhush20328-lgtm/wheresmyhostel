@@ -100,8 +100,8 @@ function downloadPrintableBill({ bill, details, quoteRef }) {
           <td class="num">₹${bill.standardAnchorInr.toLocaleString('en-IN')}</td>
         </tr>
         ${
-          bill.pioneerSavingsInr > 0
-            ? `<tr><td>Campus Pioneer Year-1 Launch Savings (First ${OWNER_OFFER_CONFIG.pioneerTotalSpots} hostels)</td><td class="num">- ₹${bill.pioneerSavingsInr.toLocaleString('en-IN')}</td></tr>`
+          bill.partnerSavingsInr > 0
+            ? `<tr><td>Partner PGs / Hostels Year-1 Savings (First ${OWNER_OFFER_CONFIG.partnerTotalSpots} listings)</td><td class="num">- ₹${bill.partnerSavingsInr.toLocaleString('en-IN')}</td></tr>`
             : ''
         }
         <tr>
@@ -145,7 +145,7 @@ function downloadPrintableBill({ bill, details, quoteRef }) {
 }
 
 export default function PaymentBillGenerator({
-  selectedPlan = 'Campus Pioneer',
+  selectedPlan = 'Partner PGs / Hostels',
   onSelectPlan,
   prefillDetails = {},
   onApplyWithPlan,
@@ -420,13 +420,13 @@ export default function PaymentBillGenerator({
                       ₹{bill.standardAnchorInr.toLocaleString('en-IN')}
                     </td>
                   </tr>
-                  {bill.pioneerSavingsInr > 0 && (
+                  {bill.partnerSavingsInr > 0 && (
                     <tr>
                       <td className="py-2.5 text-emerald-700 font-medium">
-                        Campus Pioneer Year-1 Launch Savings (First {OWNER_OFFER_CONFIG.pioneerTotalSpots} hostels)
+                        Partner PGs / Hostels Year-1 Savings (First {OWNER_OFFER_CONFIG.partnerTotalSpots} listings)
                       </td>
                       <td className="py-2.5 text-right font-bold text-emerald-700 tabular-nums">
-                        - ₹{bill.pioneerSavingsInr.toLocaleString('en-IN')}
+                        - ₹{bill.partnerSavingsInr.toLocaleString('en-IN')}
                       </td>
                     </tr>
                   )}

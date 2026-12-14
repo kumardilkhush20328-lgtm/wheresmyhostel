@@ -63,7 +63,7 @@ const INITIAL_FORM = {
   vacantSeats: '',
   phone: '',
   email: '',
-  plan: 'Campus Pioneer',
+  plan: 'Partner PGs / Hostels',
 };
 
 export default function ForOwnersView({
@@ -73,8 +73,8 @@ export default function ForOwnersView({
   onOpenLegal,
 }) {
   const {
-    pioneerSpotsRemaining,
-    pioneerTotalSpots,
+    partnerSpotsRemaining,
+    partnerTotalSpots,
     applicationFormEndpoint,
     whatsappDisplay,
   } = OWNER_OFFER_CONFIG;
@@ -91,7 +91,7 @@ export default function ForOwnersView({
   const [showNewForm, setShowNewForm] = useState(() => !loadStoredState('ownerApplication', null));
 
   const freePlan = OWNER_PLANS.find((p) => p.id === 'Free Listing') || OWNER_PLANS[0];
-  const pioneerPlan = OWNER_PLANS.find((p) => p.id === 'Campus Pioneer') || OWNER_PLANS[1];
+  const partnerPlan = OWNER_PLANS.find((p) => p.id === 'Partner PGs / Hostels') || OWNER_PLANS[1];
   const standardPlan = OWNER_PLANS.find((p) => p.id === 'Standard') || OWNER_PLANS[2];
 
   const selectPlanAndScroll = (planName, targetId = 'owner-apply-form') => {
@@ -259,10 +259,10 @@ export default function ForOwnersView({
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
                 type="button"
-                onClick={() => selectPlanAndScroll('Campus Pioneer')}
+                onClick={() => selectPlanAndScroll('Partner PGs / Hostels')}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-2xl bg-slate-900 hover:bg-emerald-600 text-white font-extrabold text-sm sm:text-base shadow-sm transition"
               >
-                <span>Join Campus Pioneer</span>
+                <span>Join Partner PGs / Hostels</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
               <button
@@ -275,21 +275,21 @@ export default function ForOwnersView({
               </button>
             </div>
             <p className="text-xs sm:text-sm font-medium text-slate-600">
-              First {pioneerTotalSpots} hostels at ₹999 (Year 1) — transparent annual billing, zero
-              per-student brokerage.
+              First {partnerTotalSpots} Partner PGs / Hostels at ₹999 (Year 1) — transparent annual
+              billing, zero per-student brokerage.
             </p>
           </div>
 
-          {/* Campus Pioneer Snapshot Card */}
+          {/* Partner PGs / Hostels Snapshot Card */}
           <div className="lg:col-span-5">
             <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-7 shadow-elevated space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">
                   <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Campus Pioneer Offer</span>
+                  <span>Partner PGs / Hostels Offer</span>
                 </span>
                 <span className="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-xs font-extrabold tabular-nums">
-                  Only {pioneerSpotsRemaining} of {pioneerTotalSpots} spots left
+                  Only {partnerSpotsRemaining} of {partnerTotalSpots} spots left
                 </span>
               </div>
 
@@ -302,7 +302,7 @@ export default function ForOwnersView({
                 </div>
                 <p className="text-xs text-slate-600 font-medium">
                   Regular price: <strong className="text-slate-900">₹5,999/year</strong> (same rate
-                  on Year 2 renewal). First {pioneerTotalSpots} hostels only.
+                  on Year 2 renewal). First {partnerTotalSpots} listings only.
                 </p>
               </div>
 
@@ -412,14 +412,14 @@ export default function ForOwnersView({
               Simple Annual Pricing Without Renewal Surprises
             </h2>
             <p className="text-sm sm:text-base text-slate-600">
-              Campus Pioneers lock ₹999 for the first year and renew at our standard ₹5,999/year
-              rate afterwards.
+              Partner PGs / Hostels lock ₹999 for the first year and renew at our standard
+              ₹5,999/year rate afterwards.
             </p>
           </div>
 
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm font-extrabold self-start md:self-auto tabular-nums">
             <span>
-              Only {pioneerSpotsRemaining} of {pioneerTotalSpots} spots left
+              Only {partnerSpotsRemaining} of {partnerTotalSpots} spots left
             </span>
           </div>
         </div>
@@ -478,33 +478,33 @@ export default function ForOwnersView({
             </div>
           </div>
 
-          {/* Card 2: Campus Pioneer (Highlighted) */}
+          {/* Card 2: Partner PGs / Hostels (Highlighted) */}
           <div className="order-first lg:order-none bg-white border-2 border-emerald-600 rounded-3xl p-6 sm:p-7 shadow-elevated flex flex-col justify-between space-y-6">
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="px-3 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold">
-                  {pioneerPlan.badge}
+                  {partnerPlan.badge}
                 </span>
               </div>
 
               <div className="inline-flex items-center px-3 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-extrabold tabular-nums">
-                Only {pioneerSpotsRemaining} of {pioneerTotalSpots} spots left
+                Only {partnerSpotsRemaining} of {partnerTotalSpots} spots left
               </div>
 
               <div>
                 <h3 className="font-display text-xl font-extrabold text-slate-900">
-                  {pioneerPlan.name}
+                  {partnerPlan.name}
                 </h3>
-                <p className="text-xs text-slate-600 mt-1">{pioneerPlan.subtitle}</p>
+                <p className="text-xs text-slate-600 mt-1">{partnerPlan.subtitle}</p>
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-baseline gap-2 flex-wrap">
                   <span className="font-display text-4xl font-extrabold text-slate-900 tabular-nums">
-                    ₹{pioneerPlan.priceInr.toLocaleString('en-IN')}
+                    ₹{partnerPlan.priceInr.toLocaleString('en-IN')}
                   </span>
                   <span className="text-sm font-semibold text-slate-600">
-                    {pioneerPlan.periodLabel}
+                    {partnerPlan.periodLabel}
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed">
@@ -515,7 +515,7 @@ export default function ForOwnersView({
               </div>
 
               <ul className="space-y-2.5 pt-2 border-t border-slate-100 text-sm text-slate-700">
-                {pioneerPlan.includes.map((item) => (
+                {partnerPlan.includes.map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                     <span>{item}</span>
@@ -527,18 +527,18 @@ export default function ForOwnersView({
             <div className="space-y-2">
               <button
                 type="button"
-                onClick={() => selectPlanAndScroll(pioneerPlan.id)}
+                onClick={() => selectPlanAndScroll(partnerPlan.id)}
                 className="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-sm transition flex items-center justify-center gap-2"
               >
-                <span>Join Campus Pioneer</span>
+                <span>Join Partner PGs / Hostels</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
               <button
                 type="button"
-                onClick={() => selectPlanAndScroll(pioneerPlan.id, 'owner-bill-generator')}
+                onClick={() => selectPlanAndScroll(partnerPlan.id, 'owner-bill-generator')}
                 className="w-full py-1.5 text-xs font-bold text-emerald-700 hover:underline"
               >
-                Generate ₹{pioneerPlan.priceInr.toLocaleString('en-IN')} Bill ↓
+                Generate ₹{partnerPlan.priceInr.toLocaleString('en-IN')} Bill ↓
               </button>
             </div>
           </div>
@@ -575,8 +575,8 @@ export default function ForOwnersView({
             <div className="space-y-3">
               <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
                 <p className="text-xs text-slate-700 leading-relaxed">
-                  <strong>First {pioneerTotalSpots} spots open:</strong> Campus Pioneer hostels pay
-                  ₹{pioneerPlan.priceInr.toLocaleString('en-IN')} for Year 1 before Standard pricing
+                  <strong>First {partnerTotalSpots} spots open:</strong> Partner PGs / Hostels pay
+                  ₹{partnerPlan.priceInr.toLocaleString('en-IN')} for Year 1 before Standard pricing
                   applies.
                 </p>
               </div>

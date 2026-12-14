@@ -11,19 +11,25 @@ export const SUBSCRIPTION_STATUSES = [
 ];
 
 /**
- * Resolve any plan identifier ('Campus Pioneer', 'Campus Pioneer (Paid)', 'Founding Partner', 'Standard', etc.)
+ * Resolve any plan identifier ('Partner PGs / Hostels', 'Standard', 'Free Listing', or legacy labels)
  * to a canonical entry from OWNER_PLANS.
  */
 export function resolveOwnerPlan(planInput) {
   const raw = String(planInput || '').toLowerCase();
-  if (raw.includes('pioneer') || raw.includes('campus') || raw.includes('founding')) {
-    return OWNER_PLANS.find((p) => p.id === 'Campus Pioneer') || OWNER_PLANS[1];
+  if (
+    raw.includes('partner') ||
+    raw.includes('pioneer') ||
+    raw.includes('campus') ||
+    raw.includes('founding') ||
+    raw.includes('999')
+  ) {
+    return OWNER_PLANS.find((p) => p.id === 'Partner PGs / Hostels') || OWNER_PLANS[1];
   }
   if (raw.includes('standard') || raw.includes('5999') || raw.includes('5,999')) {
     return OWNER_PLANS.find((p) => p.id === 'Standard') || OWNER_PLANS[2];
   }
   if (raw.includes('paid')) {
-    return OWNER_PLANS.find((p) => p.id === 'Campus Pioneer') || OWNER_PLANS[1];
+    return OWNER_PLANS.find((p) => p.id === 'Partner PGs / Hostels') || OWNER_PLANS[1];
   }
   return OWNER_PLANS.find((p) => p.id === 'Free Listing') || OWNER_PLANS[0];
 }
@@ -36,8 +42,8 @@ export function calculateSubscriptionBill(planInput) {
   const gstPercent = Number(OWNER_OFFER_CONFIG.gstPercent) || 0;
   const subtotalInr = Number(plan.priceInr) || 0;
   const standardAnchorInr = Number(plan.regularAnchorInr) || subtotalInr;
-  const pioneerSavingsInr =
-    plan.id === 'Campus Pioneer' && standardAnchorInr > subtotalInr
+  const partnerSavingsInr =
+    plan.id === 'Partner PGs / Hostels' && standardAnchorInr > subtotalInr
       ? standardAnchorInr - subtotalInr
       : 0;
   const gstInr = Math.round((subtotalInr * gstPercent) / 100);
@@ -48,7 +54,7 @@ export function calculateSubscriptionBill(planInput) {
     planId: plan.id,
     portalPlanId: plan.portalId,
     standardAnchorInr,
-    pioneerSavingsInr,
+    partnerSavingsInr,
     subtotalInr,
     gstPercent,
     gstInr,
@@ -68,7 +74,7 @@ export function buildTeamWhatsAppUrl({
   hostelName = '',
   city = '',
   phone = '',
-  planName = 'Campus Pioneer',
+  planName = 'Partner PGs / Hostels',
   totalPayableInr = 0,
 }) {
   const waNum = OWNER_OFFER_CONFIG.whatsappNumber || '916291798411';
@@ -90,7 +96,7 @@ export function buildTeamWhatsAppUrl({
 }
 
 /**
- * Build a direct WhatsApp link from verification console to an applicant's phone number.
+ * Build a direct WhatsApp link from Admin console to an applicant's phone number.
  */
 export function buildApplicantWhatsAppUrl({
   applicantPhone = '',
@@ -109,6 +115,28 @@ export function buildApplicantWhatsAppUrl({
     totalPayableInr > 0
       ? `Your itemized plan bill is ₹${Number(totalPayableInr).toLocaleString('en-IN')}. Please confirm your details to proceed with payment verification & authorisation.`
       : 'Please confirm your hostel details to proceed with verification & authorisation.',
+  ].join('\n');
+
+  return `https://wa.me/${targetDigits}?text=${encodeURIComponent(text)}`;
+}
+
+/**
+ * Build a direct WhatsApp link to assist a student with their hostel/PG enquiry.
+ */
+export function buildStudentAssistWhatsAppUrl({
+  studentPhone = '',
+  studentName = '',
+  hostelName = '',
+  city = '',
+  sharingPreference = '',
+}) {
+  const digits = String(studentPhone || '').replace(/\D/g, '');
+  if (!digits) return '';
+  const targetDigits = digits.length === 10 ? `91${digits}` : digits;
+  const text = [
+    `Hello ${studentName || 'Student'},`,
+    `This is WheresMyHostel.com following up on your enquiry for ${hostelName || 'hostel/PG'}${city ? ` (${city})` : ''}${sharingPreference ? ` — ${sharingPreference}` : ''}.`,
+    'How can we assist you with your visit or seat booking?',
   ].join('\n');
 
   return `https://wa.me/${targetDigits}?text=${encodeURIComponent(text)}`;
@@ -147,7 +175,7 @@ export function parseSubscriptionRecord(msg) {
       ? 'Standard'
       : rawMessage.includes('Free')
       ? 'Free Listing'
-      : 'Campus Pioneer'
+      : 'Partner PGs / Hostels'
   );
 
   if (rawMessage.startsWith(STRUCTURED_PREFIX)) {

@@ -2,10 +2,13 @@ import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from
 
 import {
   checkCloudflareSyncHealth,
+  clearAdminSessionToken,
   cloudAuth,
+  cloudHostelAction,
   cloudInteractionAction,
   cloudKycAction,
   fetchSyncedState,
+  getAdminSessionToken,
 } from './services/cloudflareSync';
 import {
   clearAllCachesAndStorage,
@@ -106,11 +109,7 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState(() => {
     const stored = loadStoredState('currentUser', null);
     if (stored?.role === 'admin') {
-      return {
-        ...stored,
-        phone: CONTACT_INFO.phoneDisplay,
-        whatsapp: CONTACT_INFO.phoneDisplay,
-      };
+      return null;
     }
     return stored;
   });
@@ -185,9 +184,10 @@ export default function App() {
   useEffect(() => {
     if (!isCloudSync) return;
     let active = true;
-    const scope = currentUserRole === 'admin' ? 'admin' : 'public';
+    const scope =
+      currentUserRole === 'admin' && getAdminSessionToken() ? 'admin' : 'public';
 
-    fetchSyncedState({ scope, userId: currentUserId })
+    fetchSyncedState({ scope, userId: currentUserRole === 'admin' ? '' : currentUserId })
       .then((data) => {
         if (!active || !data?.ok) return;
         setHostels(data.hostels || []);
@@ -199,7 +199,7 @@ export default function App() {
           setFeedbacks(data.feedbacks || []);
           setContactMessages(data.contactMessages || []);
           setAuditLogs(data.auditLogs || []);
-        } else if (currentUserId) {
+        } else if (currentUserId && currentUserRole !== 'admin') {
           setEnquiries(data.enquiries || []);
           if (data.currentUser) {
             setCurrentUser(data.currentUser);
@@ -207,16 +207,28 @@ export default function App() {
         }
       })
       .catch((err) => {
-        console.warn('Cloudflare state sync failed; continuing with local state.', err);
+        if (scope === 'admin' && String(err.message || '').toLowerCase().includes('admin')) {
+          clearAdminSessionToken();
+          setCurrentUser(null);
+          showToast('Admin session expired. Please sign in again.', 'error');
+        } else {
+          console.warn('Cloudflare state sync failed; continuing with local state.', err);
+        }
       });
 
     return () => {
       active = false;
     };
-  }, [isCloudSync, currentUserId, currentUserRole]);
+  }, [isCloudSync, currentUserId, currentUserRole, showToast]);
 
-  // Persist current session and local browser mode state
-  useEffect(() => saveStoredState('currentUser', currentUser), [currentUser]);
+  // Persist current session (non-admin only) and local browser mode state
+  useEffect(() => {
+    if (currentUser?.role === 'admin') {
+      saveStoredState('currentUser', null);
+    } else {
+      saveStoredState('currentUser', currentUser);
+    }
+  }, [currentUser]);
   useEffect(() => {
     if (!isCloudSync) saveStoredState('users', users);
   }, [isCloudSync, users]);
@@ -392,9 +404,77 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    const wasAdmin = currentUser?.role === 'admin';
+    clearAdminSessionToken();
     setCurrentUser(null);
-    navigateTo('home');
-    showToast('Logged out securely.');
+    if (wasAdmin && isCloudSync) {
+      setUsers([]);
+      setFeedbacks([]);
+      setContactMessages([]);
+      setAuditLogs([]);
+      setEnquiries([]);
+    }
+    navigateTo(wasAdmin ? 'admin-dashboard' : 'home');
+    showToast(wasAdmin ? 'Admin Portal locked. Sign in with email & passkey.' : 'Logged out securely.');
+  };
+
+  const handleAdminDeleteUsers = async (userIds) => {
+    const cleanIds = (userIds || []).filter((uid) => {
+      const target = users.find((u) => u.id === uid);
+      return target && target.role !== 'admin';
+    });
+    if (cleanIds.length === 0) return;
+
+    if (isCloudSync) {
+      await cloudAuth({
+        action: 'admin-delete-users',
+        userIds: cleanIds,
+        adminName: currentUser?.name || 'WheresMyHostel Admin',
+      });
+    }
+
+    const idSet = new Set(cleanIds);
+    setEnquiries((prev) => prev.filter((e) => !idSet.has(e.studentId) && !idSet.has(e.ownerId)));
+    setHostels((prev) => prev.filter((h) => !idSet.has(h.ownerId)));
+    setUsers((prev) => prev.filter((u) => !idSet.has(u.id)));
+    setAuditLogs((prev) => [
+      {
+        id: `log-${Date.now()}`,
+        action: `Admin deleted ${cleanIds.length} account ID(s): ${cleanIds.join(', ')}`,
+        admin: currentUser?.name || 'WheresMyHostel Admin',
+        timestamp: new Date().toLocaleString(),
+      },
+      ...prev,
+    ]);
+    showToast(`Deleted ${cleanIds.length} selected account ID(s).`);
+  };
+
+  const handleAdminDeleteHostels = async (hostelIds) => {
+    const cleanIds = (hostelIds || []).filter(Boolean);
+    if (cleanIds.length === 0) return;
+
+    if (isCloudSync) {
+      await cloudHostelAction({
+        action: 'delete-many',
+        hostelIds: cleanIds,
+        adminName: currentUser?.name || 'WheresMyHostel Admin',
+      });
+    }
+
+    const idSet = new Set(cleanIds);
+    setEnquiries((prev) => prev.filter((e) => !idSet.has(e.hostelId)));
+    setReviews((prev) => prev.filter((r) => !idSet.has(r.hostelId)));
+    setHostels((prev) => prev.filter((h) => !idSet.has(h.id)));
+    setAuditLogs((prev) => [
+      {
+        id: `log-${Date.now()}`,
+        action: `Admin deleted ${cleanIds.length} hostel/PG listing(s): ${cleanIds.join(', ')}`,
+        admin: currentUser?.name || 'WheresMyHostel Admin',
+        timestamp: new Date().toLocaleString(),
+      },
+      ...prev,
+    ]);
+    showToast(`Deleted ${cleanIds.length} selected PG / Hostel listing(s).`);
   };
 
   const handleSubmitEnquiry = async (enquiryPayload) => {
@@ -927,6 +1007,14 @@ export default function App() {
             isCloudSync={isCloudSync}
             onClearAllLocalData={handleClearAllLocalData}
             onLaunchReset={handleLaunchReset}
+            onAdminLogin={(adminUser) => {
+              setUsers((prev) => [adminUser, ...prev.filter((u) => u.id !== adminUser.id)]);
+              setCurrentUser(adminUser);
+              showToast(`Welcome back, ${adminUser.name}!`);
+            }}
+            onLogout={handleLogout}
+            onDeleteUsers={handleAdminDeleteUsers}
+            onDeleteHostels={handleAdminDeleteHostels}
           />
         )}
         </Suspense>

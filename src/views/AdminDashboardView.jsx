@@ -6,28 +6,43 @@ import {
   EyeOff,
   FileCheck2,
   Lock,
+  LogOut,
+  MapPin,
   MessageCircle,
+  Phone,
   ReceiptText,
   RotateCcw,
   Trash2,
   Upload,
 } from 'lucide-react';
 import {
+  cloudAuth,
   cloudHostelAction,
   cloudInteractionAction,
   cloudKycAction,
 } from '../services/cloudflareSync';
 import { VerificationBadge } from '../components/common/Badge';
-import EmptyState from '../components/common/EmptyState';
-import { DPDP_INFO } from '../data/mockData';
+import { CONTACT_INFO, DPDP_INFO } from '../data/mockData';
 import { readAndCompressImageFile, readPdfFile } from '../utils/fileHelpers';
 import { formatINR } from '../utils/formatters';
 import {
   buildApplicantWhatsAppUrl,
+  buildStudentAssistWhatsAppUrl,
   isSubscriptionQueryRecord,
   parseSubscriptionRecord,
   serializeSubscriptionPayload,
 } from '../utils/subscriptionHelpers';
+
+async function hashLocalKey(value) {
+  if (typeof window !== 'undefined' && window.crypto?.subtle) {
+    const bytes = new TextEncoder().encode(String(value || ''));
+    const digest = await window.crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+  return String(value || '');
+}
 
 export default function AdminDashboardView({
   currentUser,
@@ -47,6 +62,10 @@ export default function AdminDashboardView({
   isCloudSync,
   onClearAllLocalData,
   onLaunchReset,
+  onAdminLogin,
+  onLogout,
+  onDeleteUsers,
+  onDeleteHostels,
 }) {
   const [adminTab, setAdminTab] = useState('verification');
   const [rejectionReasons, setRejectionReasons] = useState({});
@@ -59,27 +78,277 @@ export default function AdminDashboardView({
   const [includeOwnersInReset, setIncludeOwnersInReset] = useState(true);
   const [resettingLaunch, setResettingLaunch] = useState(false);
 
+  // Admin Login Form state
+  const [gateEmail, setGateEmail] = useState('');
+  const [gatePasskey, setGatePasskey] = useState('');
+  const [showGatePasskey, setShowGatePasskey] = useState(false);
+  const [gateSubmitting, setGateSubmitting] = useState(false);
+
+  // Filters & Multi-Select Delete states
+  const [packageFilter, setPackageFilter] = useState('All');
+  const [studentAreaFilter, setStudentAreaFilter] = useState('All');
+  const [studentQuerySearch, setStudentQuerySearch] = useState('');
+  const [hostelSearch, setHostelSearch] = useState('');
+  const [hostelPackageFilter, setHostelPackageFilter] = useState('All');
+  const [selectedHostelIds, setSelectedHostelIds] = useState([]);
+  const [userRoleFilter, setUserRoleFilter] = useState('all');
+  const [userSearch, setUserSearch] = useState('');
+  const [selectedUserIds, setSelectedUserIds] = useState([]);
+  const [deletingIds, setDeletingIds] = useState(false);
+
+  const handleGateLogin = async (e) => {
+    e.preventDefault();
+    const normalizedEmail = gateEmail.trim().toLowerCase();
+    if (!normalizedEmail || !gatePasskey) {
+      showToast('Enter Admin email address and passkey.', 'error');
+      return;
+    }
+
+    setGateSubmitting(true);
+    try {
+      if (isCloudSync) {
+        const res = await cloudAuth({
+          action: 'login',
+          email: normalizedEmail,
+          password: gatePasskey,
+          role: 'admin',
+        });
+        setGatePasskey('');
+        setShowGatePasskey(false);
+        if (onAdminLogin && res?.user) {
+          onAdminLogin(res.user);
+        }
+        return;
+      }
+
+      const localPasskey = String(import.meta.env.VITE_LOCAL_ADMIN_PASSKEY || '').trim();
+      if (!localPasskey) {
+        showToast(
+          'Admin sign-in requires Cloudflare server verification (or VITE_LOCAL_ADMIN_PASSKEY in .env.local for offline dev).',
+          'error'
+        );
+        return;
+      }
+      const [incomingHash, expectedHash] = await Promise.all([
+        hashLocalKey(gatePasskey),
+        hashLocalKey(localPasskey),
+      ]);
+      if (normalizedEmail !== CONTACT_INFO.email.toLowerCase() || incomingHash !== expectedHash) {
+        showToast('Invalid admin email or passkey.', 'error');
+        return;
+      }
+      const adminAccount = {
+        id: 'admin-primary',
+        name: 'WheresMyHostel Admin',
+        email: CONTACT_INFO.email,
+        phone: CONTACT_INFO.phoneDisplay,
+        role: 'admin',
+        phoneVerified: true,
+        verificationStatus: 'Verified',
+      };
+      setGatePasskey('');
+      setShowGatePasskey(false);
+      if (onAdminLogin) onAdminLogin(adminAccount);
+    } catch (err) {
+      showToast(err.message || 'Admin login failed.', 'error');
+    } finally {
+      setGateSubmitting(false);
+    }
+  };
+
   if (!currentUser || currentUser.role !== 'admin') {
     return (
-      <div className="max-w-xl mx-auto px-4 py-20">
-        <EmptyState
-          icon={Lock}
-          title="Restricted Admin Control Panel"
-          description="Only authorized Platform Admins can access encrypted owner verification documents and approve hostel listings."
-          actionLabel="Admin Sign In"
-          onAction={onOpenAuth}
-        />
+      <div className="max-w-md mx-auto px-4 py-14 sm:py-20">
+        <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-elevated space-y-5">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
+              <Lock className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="font-display text-lg font-extrabold text-slate-900">
+                Admin Portal Authentication
+              </h1>
+              <p className="text-xs text-slate-500">
+                Sign in with your verified Admin email &amp; passkey to access controls.
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleGateLogin} className="space-y-4">
+            <div>
+              <label
+                htmlFor="admin-gate-email"
+                className="block text-xs font-semibold text-slate-700"
+              >
+                Admin Email ID *
+              </label>
+              <input
+                id="admin-gate-email"
+                required
+                type="email"
+                autoComplete="email"
+                value={gateEmail}
+                onChange={(e) => setGateEmail(e.target.value)}
+                placeholder="Enter admin email"
+                className="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-sm text-slate-900 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="admin-gate-passkey"
+                className="block text-xs font-semibold text-slate-700"
+              >
+                Admin Passkey / Password *
+              </label>
+              <div className="relative mt-1">
+                <input
+                  id="admin-gate-passkey"
+                  required
+                  type={showGatePasskey ? 'text' : 'password'}
+                  autoComplete="off"
+                  value={gatePasskey}
+                  onChange={(e) => setGatePasskey(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-sm text-slate-900 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowGatePasskey((prev) => !prev)}
+                  aria-label={showGatePasskey ? 'Hide password' : 'Show password'}
+                  aria-pressed={showGatePasskey}
+                  className="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-slate-800"
+                >
+                  {showGatePasskey ? (
+                    <EyeOff className="w-4 h-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="w-4 h-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={gateSubmitting}
+              className="w-full py-3 rounded-xl bg-slate-900 hover:bg-emerald-600 disabled:opacity-60 text-white font-extrabold text-sm transition shadow-sm"
+            >
+              {gateSubmitting ? 'Verifying...' : 'Sign In to Admin Portal'}
+            </button>
+          </form>
+
+          {onOpenAuth && (
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              className="w-full text-center text-xs font-semibold text-slate-500 hover:text-slate-800"
+            >
+              Or open Admin Login Modal
+            </button>
+          )}
+        </div>
       </div>
     );
   }
 
   const students = users.filter((u) => u.role === 'student');
   const owners = users.filter((u) => u.role === 'owner');
+  const nonAdminUsers = users.filter((u) => u.role !== 'admin');
   const verifiedHostels = hostels.filter((h) => h.verificationStatus === 'Verified');
   const pendingHostels = hostels.filter((h) => h.verificationStatus === 'Pending');
   const rejectedHostels = hostels.filter((h) => h.verificationStatus === 'Rejected');
   const subscriptionQueries = contactMessages.filter((msg) => isSubscriptionQueryRecord(msg));
   const helpdeskMessages = contactMessages.filter((msg) => !isSubscriptionQueryRecord(msg));
+
+  const parsedSubscriptions = subscriptionQueries.map((msg) => ({
+    msg,
+    sub: parseSubscriptionRecord(msg),
+  }));
+  const packageCounts = {
+    'Partner PGs / Hostels': parsedSubscriptions.filter(
+      ({ sub }) => sub.plan === 'Partner PGs / Hostels'
+    ).length,
+    Standard: parsedSubscriptions.filter(({ sub }) => sub.plan === 'Standard').length,
+    'Free Listing': parsedSubscriptions.filter(({ sub }) => sub.plan === 'Free Listing').length,
+  };
+  const filteredSubscriptions =
+    packageFilter === 'All'
+      ? parsedSubscriptions
+      : parsedSubscriptions.filter(({ sub }) => sub.plan === packageFilter);
+
+  const enrichedEnquiries = enquiries.map((enq) => {
+    const hostel = hostels.find((h) => h.id === enq.hostelId) || null;
+    const student = users.find((u) => u.id === enq.studentId) || null;
+    const areaCity = hostel?.city || 'Area Not Specified';
+    return { enq, hostel, student, areaCity };
+  });
+  const studentQueryAreas = Array.from(
+    new Set(enrichedEnquiries.map((item) => item.areaCity).filter(Boolean))
+  ).sort();
+  const filteredStudentQueries = enrichedEnquiries.filter(({ enq, hostel, student, areaCity }) => {
+    if (studentAreaFilter !== 'All' && areaCity !== studentAreaFilter) return false;
+    const q = studentQuerySearch.trim().toLowerCase();
+    if (!q) return true;
+    const haystack = [
+      enq.studentId,
+      enq.studentName,
+      enq.studentPhone,
+      student?.email,
+      student?.college,
+      enq.hostelName,
+      hostel?.city,
+      hostel?.district,
+      hostel?.state,
+      hostel?.pincode,
+      enq.sharingPreference,
+      enq.message,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(q);
+  });
+
+  const filteredHostelsForAdmin = hostels.filter((h) => {
+    if (hostelPackageFilter !== 'All') {
+      const planRaw = String(h.listingPlan || 'Free Listing').toLowerCase();
+      if (
+        hostelPackageFilter === 'Partner PGs / Hostels' &&
+        !(planRaw.includes('partner') || planRaw.includes('pioneer') || planRaw.includes('founding'))
+      ) {
+        return false;
+      }
+      if (hostelPackageFilter === 'Standard' && !planRaw.includes('standard')) return false;
+      if (
+        hostelPackageFilter === 'Free Listing' &&
+        (planRaw.includes('partner') ||
+          planRaw.includes('pioneer') ||
+          planRaw.includes('founding') ||
+          planRaw.includes('standard') ||
+          planRaw.includes('paid'))
+      ) {
+        return false;
+      }
+    }
+    const q = hostelSearch.trim().toLowerCase();
+    if (!q) return true;
+    return [h.id, h.name, h.ownerName, h.city, h.district, h.pincode, h.state]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
+      .includes(q);
+  });
+
+  const filteredUsersForAdmin = nonAdminUsers.filter((u) => {
+    if (userRoleFilter !== 'all' && u.role !== userRoleFilter) return false;
+    const q = userSearch.trim().toLowerCase();
+    if (!q) return true;
+    return [u.id, u.name, u.email, u.phone, u.college, u.role]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
+      .includes(q);
+  });
 
   const logAudit = (action) => {
     setAuditLogs((prev) => [
@@ -486,6 +755,16 @@ export default function AdminDashboardView({
             <strong>DPDP Rules Safeguards:</strong> {DPDP_INFO.auditLogRetention} • Breach notice{' '}
             {DPDP_INFO.breachNoticeWindow}.
           </div>
+          {onLogout && (
+            <button
+              type="button"
+              onClick={onLogout}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Lock / Logout Admin</span>
+            </button>
+          )}
           {onLaunchReset && (
             <button
               type="button"
@@ -685,9 +964,13 @@ export default function AdminDashboardView({
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-4">
         {[
           { id: 'verification', label: `Document Verification (${owners.length})` },
-          { id: 'subscriptions', label: `Subscription Queries (${subscriptionQueries.length})` },
-          { id: 'hostels', label: `All Hostels / PGs (${hostels.length})` },
-          { id: 'users', label: `Accounts (${users.length})` },
+          {
+            id: 'subscriptions',
+            label: `Owner Queries by Package (${subscriptionQueries.length})`,
+          },
+          { id: 'student-queries', label: `Student Queries by Area (${enquiries.length})` },
+          { id: 'hostels', label: `Hostels / PGs (${hostels.length})` },
+          { id: 'users', label: `Student & Owner IDs (${nonAdminUsers.length})` },
           { id: 'feedback', label: `Feedback & Reports (${feedbacks.length})` },
           { id: 'contacts', label: `Contact & DPDP Helpdesk (${helpdeskMessages.length})` },
           { id: 'audit', label: `Audit Log (${auditLogs.length})` },
@@ -864,97 +1147,469 @@ export default function AdminDashboardView({
       )}
 
       {adminTab === 'hostels' && (
-        <div className="space-y-3">
-          {hostels.length === 0 ? (
-            <p className="text-sm text-slate-500 bg-white p-8 rounded-2xl border border-slate-200">
-              No hostels submitted yet.
-            </p>
-          ) : (
-            hostels.map((h) => (
-              <div
-                key={h.id}
-                className="bg-white border border-slate-200 rounded-2xl p-4 shadow-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        <div className="space-y-4">
+          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-soft flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 flex-1">
+              <input
+                type="text"
+                value={hostelSearch}
+                onChange={(e) => setHostelSearch(e.target.value)}
+                placeholder="Search PG / Hostel ID, name, city, PIN..."
+                className="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-xs text-slate-900 focus:outline-none"
+              />
+              <select
+                value={hostelPackageFilter}
+                onChange={(e) => setHostelPackageFilter(e.target.value)}
+                className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none"
               >
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-bold text-slate-900 text-sm">{h.name}</span>
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                        h.verificationStatus === 'Verified'
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : 'bg-amber-50 text-amber-800 border-amber-200'
-                      }`}
-                    >
-                      {h.verificationStatus}
-                    </span>
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                        String(h.listingPlan || '').includes('Founding') ||
-                        String(h.listingPlan || '').includes('Paid')
-                          ? 'bg-emerald-600 text-white border-emerald-600'
-                          : 'bg-slate-100 text-slate-700 border-slate-200'
-                      }`}
-                    >
-                      {h.listingPlan || 'Free Listing'}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Owner: {h.ownerName} • {h.city}
-                    {h.pincode ? ` (${h.pincode})` : ''}
-                    {h.district ? `, ${h.district}` : ''}, {h.state} • {formatINR(h.monthlyRent)}/mo
-                  </p>
-                </div>
+                <option value="All">All Price Packages</option>
+                <option value="Partner PGs / Hostels">Partner PGs / Hostels (₹999)</option>
+                <option value="Standard">Standard (₹5,999)</option>
+                <option value="Free Listing">Free Listing (₹0)</option>
+              </select>
+            </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  {h.verificationStatus !== 'Verified' && (
-                    <button
-                      type="button"
-                      onClick={() => handleModerateHostel(h, 'approve')}
-                      className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition"
-                    >
-                      Approve Listing
-                    </button>
-                  )}
+            {filteredHostelsForAdmin.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={
+                      filteredHostelsForAdmin.length > 0 &&
+                      filteredHostelsForAdmin.every((h) => selectedHostelIds.includes(h.id))
+                    }
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setSelectedHostelIds(filteredHostelsForAdmin.map((h) => h.id));
+                      } else {
+                        setSelectedHostelIds([]);
+                      }
+                    }}
+                    className="rounded border-slate-300 text-emerald-600"
+                  />
+                  <span>Select All ({filteredHostelsForAdmin.length})</span>
+                </label>
+
+                {selectedHostelIds.length > 0 && onDeleteHostels && (
                   <button
                     type="button"
-                    onClick={() => handleModerateHostel(h, 'delete')}
-                    className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold text-xs transition"
+                    disabled={deletingIds}
+                    onClick={async () => {
+                      setDeletingIds(true);
+                      try {
+                        await onDeleteHostels(selectedHostelIds);
+                        setSelectedHostelIds([]);
+                      } catch (err) {
+                        showToast(err.message || 'Failed to delete selected PGs.', 'error');
+                      } finally {
+                        setDeletingIds(false);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-extrabold transition"
                   >
-                    Suspend / Remove
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete Selected PGs ({selectedHostelIds.length})</span>
                   </button>
-                </div>
+                )}
               </div>
-            ))
+            )}
+          </div>
+
+          {filteredHostelsForAdmin.length === 0 ? (
+            <p className="text-sm text-slate-500 bg-white p-8 rounded-2xl border border-slate-200">
+              No hostels match your filter.
+            </p>
+          ) : (
+            filteredHostelsForAdmin.map((h) => {
+              const isChecked = selectedHostelIds.includes(h.id);
+              const isPaidPlan =
+                String(h.listingPlan || '').includes('Partner') ||
+                String(h.listingPlan || '').includes('Pioneer') ||
+                String(h.listingPlan || '').includes('Founding') ||
+                String(h.listingPlan || '').includes('Standard') ||
+                String(h.listingPlan || '').includes('Paid');
+              return (
+                <div
+                  key={h.id}
+                  className={`bg-white border rounded-2xl p-4 shadow-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                    isChecked ? 'border-rose-300 bg-rose-50/30' : 'border-slate-200'
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    <input
+                      type="checkbox"
+                      aria-label={`Select hostel ${h.name}`}
+                      checked={isChecked}
+                      onChange={(e) => {
+                        setSelectedHostelIds((prev) =>
+                          e.target.checked ? [...prev, h.id] : prev.filter((id) => id !== h.id)
+                        );
+                      }}
+                      className="mt-1 rounded border-slate-300 text-rose-600"
+                    />
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 text-[10px] font-bold tabular-nums">
+                          ID: {h.id}
+                        </span>
+                        <span className="font-bold text-slate-900 text-sm">{h.name}</span>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                            h.verificationStatus === 'Verified'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-amber-50 text-amber-800 border-amber-200'
+                          }`}
+                        >
+                          {h.verificationStatus}
+                        </span>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                            isPaidPlan
+                              ? 'bg-emerald-600 text-white border-emerald-600'
+                              : 'bg-slate-100 text-slate-700 border-slate-200'
+                          }`}
+                        >
+                          {h.listingPlan || 'Free Listing'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500 mt-1">
+                        Owner: {h.ownerName} ({h.phone}) • {h.city}
+                        {h.pincode ? ` (${h.pincode})` : ''}
+                        {h.district ? `, ${h.district}` : ''}, {h.state} •{' '}
+                        {formatINR(h.monthlyRent)}/mo
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    {h.verificationStatus !== 'Verified' && (
+                      <button
+                        type="button"
+                        onClick={() => handleModerateHostel(h, 'approve')}
+                        className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition"
+                      >
+                        Approve Listing
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onDeleteHostels ? onDeleteHostels([h.id]) : handleModerateHostel(h, 'delete')
+                      }
+                      className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold text-xs transition"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete PG</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })
           )}
         </div>
       )}
 
       {adminTab === 'users' && (
-        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-soft overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
-              <tr>
-                <th className="p-3.5 font-bold">Name</th>
-                <th className="p-3.5 font-bold">Role</th>
-                <th className="p-3.5 font-bold">Email & Phone</th>
-                <th className="p-3.5 font-bold">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {users.map((u) => (
-                <tr key={u.id}>
-                  <td className="p-3.5 font-bold text-slate-900">{u.name}</td>
-                  <td className="p-3.5 uppercase text-emerald-700 font-bold">{u.role}</td>
-                  <td className="p-3.5 text-slate-600">
-                    {u.email} • {u.phone}
-                  </td>
-                  <td className="p-3.5 text-slate-700 font-medium">
-                    {u.verificationStatus || 'Active'}
-                  </td>
-                </tr>
+        <div className="space-y-4">
+          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-soft flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 flex-1">
+              {[
+                { id: 'all', label: `All (${nonAdminUsers.length})` },
+                { id: 'student', label: `Students (${students.length})` },
+                { id: 'owner', label: `Owners (${owners.length})` },
+              ].map((pill) => (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => {
+                    setUserRoleFilter(pill.id);
+                    setSelectedUserIds([]);
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                    userRoleFilter === pill.id
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-white'
+                  }`}
+                >
+                  {pill.label}
+                </button>
               ))}
-            </tbody>
-          </table>
+              <input
+                type="text"
+                value={userSearch}
+                onChange={(e) => setUserSearch(e.target.value)}
+                placeholder="Search Student/Owner ID, name, email, phone..."
+                className="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-xs text-slate-900 focus:outline-none"
+              />
+            </div>
+
+            {selectedUserIds.length > 0 && onDeleteUsers && (
+              <button
+                type="button"
+                disabled={deletingIds}
+                onClick={async () => {
+                  setDeletingIds(true);
+                  try {
+                    await onDeleteUsers(selectedUserIds);
+                    setSelectedUserIds([]);
+                  } catch (err) {
+                    showToast(err.message || 'Failed to delete selected accounts.', 'error');
+                  } finally {
+                    setDeletingIds(false);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-extrabold transition shrink-0"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete Selected IDs ({selectedUserIds.length})</span>
+              </button>
+            )}
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-soft overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
+                <tr>
+                  <th className="p-3.5 w-10">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all filtered users"
+                      checked={
+                        filteredUsersForAdmin.length > 0 &&
+                        filteredUsersForAdmin.every((u) => selectedUserIds.includes(u.id))
+                      }
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setSelectedUserIds(filteredUsersForAdmin.map((u) => u.id));
+                        } else {
+                          setSelectedUserIds([]);
+                        }
+                      }}
+                      className="rounded border-slate-300 text-rose-600"
+                    />
+                  </th>
+                  <th className="p-3.5 font-bold">Account ID</th>
+                  <th className="p-3.5 font-bold">Name &amp; College</th>
+                  <th className="p-3.5 font-bold">Role</th>
+                  <th className="p-3.5 font-bold">Email &amp; Phone</th>
+                  <th className="p-3.5 font-bold">Status</th>
+                  <th className="p-3.5 font-bold text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredUsersForAdmin.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="p-6 text-center text-slate-500">
+                      No matching student or owner accounts found.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredUsersForAdmin.map((u) => {
+                    const isSelected = selectedUserIds.includes(u.id);
+                    return (
+                      <tr key={u.id} className={isSelected ? 'bg-rose-50/40' : ''}>
+                        <td className="p-3.5">
+                          <input
+                            type="checkbox"
+                            aria-label={`Select account ${u.id}`}
+                            checked={isSelected}
+                            onChange={(e) => {
+                              setSelectedUserIds((prev) =>
+                                e.target.checked
+                                  ? [...prev, u.id]
+                                  : prev.filter((id) => id !== u.id)
+                              );
+                            }}
+                            className="rounded border-slate-300 text-rose-600"
+                          />
+                        </td>
+                        <td className="p-3.5 font-mono text-[11px] font-bold text-slate-700">
+                          {u.id}
+                        </td>
+                        <td className="p-3.5">
+                          <div className="font-bold text-slate-900">{u.name}</div>
+                          {u.college && (
+                            <div className="text-[11px] text-slate-500">{u.college}</div>
+                          )}
+                        </td>
+                        <td className="p-3.5 uppercase text-emerald-700 font-bold">{u.role}</td>
+                        <td className="p-3.5 text-slate-600">
+                          {u.email} • {u.phone}
+                        </td>
+                        <td className="p-3.5 text-slate-700 font-medium">
+                          {u.verificationStatus || 'Active'}
+                        </td>
+                        <td className="p-3.5 text-right">
+                          {onDeleteUsers && (
+                            <button
+                              type="button"
+                              onClick={() => onDeleteUsers([u.id])}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold text-[11px] transition"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              <span>Delete ID</span>
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {adminTab === 'student-queries' && (
+        <div className="space-y-4">
+          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-soft flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 flex-1">
+              <input
+                type="text"
+                value={studentQuerySearch}
+                onChange={(e) => setStudentQuerySearch(e.target.value)}
+                placeholder="Search student ID, name, phone, area/PIN, or chosen hostel..."
+                className="flex-1 min-w-[220px] px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-xs text-slate-900 focus:outline-none"
+              />
+              <select
+                value={studentAreaFilter}
+                onChange={(e) => setStudentAreaFilter(e.target.value)}
+                className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none"
+              >
+                <option value="All">All Areas ({enrichedEnquiries.length})</option>
+                {studentQueryAreas.map((area) => (
+                  <option key={area} value={area}>
+                    {area}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="text-xs font-semibold text-slate-600">
+              Showing <strong>{filteredStudentQueries.length}</strong> of {enquiries.length} student
+              queries
+            </div>
+          </div>
+
+          {filteredStudentQueries.length === 0 ? (
+            <p className="text-sm text-slate-500 bg-white p-8 rounded-2xl border border-slate-200">
+              No student hostel/PG queries match this area or search filter.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {filteredStudentQueries.map(({ enq, hostel, student, areaCity }) => {
+                const studentWaUrl = buildStudentAssistWhatsAppUrl({
+                  studentPhone: enq.studentPhone,
+                  studentName: enq.studentName,
+                  hostelName: enq.hostelName,
+                  city: hostel?.city || '',
+                  sharingPreference: enq.sharingPreference,
+                });
+                return (
+                  <div
+                    key={enq.id}
+                    className="bg-white border border-slate-200 rounded-3xl p-5 shadow-soft space-y-3"
+                  >
+                    <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
+                      <div className="space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-bold font-mono">
+                            Student ID: {enq.studentId}
+                          </span>
+                          <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold flex items-center gap-1">
+                            <MapPin className="w-3 h-3" />
+                            <span>
+                              {areaCity}
+                              {hostel?.pincode ? ` (${hostel.pincode})` : ''}
+                              {hostel?.state ? `, ${hostel.state}` : ''}
+                            </span>
+                          </span>
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${
+                              enq.status === 'Confirmed'
+                                ? 'bg-emerald-600 text-white border-emerald-600'
+                                : 'bg-amber-50 border-amber-200 text-amber-900'
+                            }`}
+                          >
+                            {enq.status || 'Pending'}
+                          </span>
+                          <span className="text-[11px] text-slate-500">{enq.createdAt}</span>
+                        </div>
+
+                        <h3 className="font-display text-base font-extrabold text-slate-900">
+                          {enq.studentName} → {enq.hostelName}
+                        </h3>
+                        <p className="text-xs text-slate-600">
+                          Phone: <strong>{enq.studentPhone}</strong>
+                          {student?.email ? ` • Email: ${student.email}` : ''}
+                          {student?.college ? ` • College: ${student.college}` : ''}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <a
+                          href={`tel:${enq.studentPhone}`}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition"
+                        >
+                          <Phone className="w-3.5 h-3.5" />
+                          <span>Call Student</span>
+                        </a>
+                        {studentWaUrl && (
+                          <a
+                            href={studentWaUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5" />
+                            <span>Assist on WhatsApp</span>
+                          </a>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 text-xs">
+                      <div className="space-y-1">
+                        <div className="font-bold text-slate-900">
+                          Respective Area Hostel / PG Details:
+                        </div>
+                        <div className="text-slate-700">
+                          <strong>{hostel?.name || enq.hostelName}</strong> •{' '}
+                          {hostel
+                            ? `${hostel.city}${hostel.district ? `, ${hostel.district}` : ''} (Near ${hostel.nearbyCollege})`
+                            : 'Hostel details linked by ID'}
+                        </div>
+                        {hostel && (
+                          <div className="text-slate-600">
+                            Package: <strong>{hostel.listingPlan || 'Free Listing'}</strong> • Rent:{' '}
+                            <strong>{formatINR(hostel.monthlyRent)}/mo</strong> • Owner:{' '}
+                            {hostel.ownerName} ({hostel.phone})
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="space-y-1">
+                        <div className="font-bold text-slate-900">What Student Has Chosen:</div>
+                        <div className="text-slate-700">
+                          Sharing: <strong>{enq.sharingPreference}</strong> • Visit Type:{' '}
+                          <strong>{enq.visitType || 'Not specified'}</strong>
+                          {enq.moveInDate ? ` • Move-in: ${enq.moveInDate}` : ''}
+                        </div>
+                        {enq.message && (
+                          <div className="text-slate-600 italic">“{enq.message}”</div>
+                        )}
+                        {enq.ownerReply && (
+                          <div className="text-emerald-700 font-semibold">
+                            Owner Reply: {enq.ownerReply}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
@@ -999,13 +1654,46 @@ export default function AdminDashboardView({
 
       {adminTab === 'subscriptions' && (
         <div className="space-y-4">
-          {subscriptionQueries.length === 0 ? (
+          {/* Price Package Summary & Filter Bar */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-soft flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {[
+                { id: 'All', label: `All Packages (${parsedSubscriptions.length})` },
+                {
+                  id: 'Partner PGs / Hostels',
+                  label: `Partner PGs / Hostels — ₹999 (${packageCounts['Partner PGs / Hostels']})`,
+                },
+                { id: 'Standard', label: `Standard — ₹5,999 (${packageCounts.Standard})` },
+                {
+                  id: 'Free Listing',
+                  label: `Free Listing — ₹0 (${packageCounts['Free Listing']})`,
+                },
+              ].map((pkg) => (
+                <button
+                  key={pkg.id}
+                  type="button"
+                  onClick={() => setPackageFilter(pkg.id)}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
+                    packageFilter === pkg.id
+                      ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-white'
+                  }`}
+                >
+                  {pkg.label}
+                </button>
+              ))}
+            </div>
+            <div className="text-xs font-semibold text-slate-600">
+              Showing <strong>{filteredSubscriptions.length}</strong> owner queries
+            </div>
+          </div>
+
+          {filteredSubscriptions.length === 0 ? (
             <p className="text-sm text-slate-500 bg-white p-8 rounded-2xl border border-slate-200">
-              No hostel subscription queries submitted yet.
+              No owner registration queries match this price package yet.
             </p>
           ) : (
-            subscriptionQueries.map((msg) => {
-              const sub = parseSubscriptionRecord(msg);
+            filteredSubscriptions.map(({ msg, sub }) => {
               const draft = getPaymentDraft(sub);
               const linkedHostel = findLinkedHostel(sub);
               const applicantWaUrl = buildApplicantWhatsAppUrl({

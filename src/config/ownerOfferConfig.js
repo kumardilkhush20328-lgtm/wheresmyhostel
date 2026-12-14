@@ -4,8 +4,8 @@
  * ============================================================================
  * Update OWNER_OFFER_CONFIG values below whenever needed:
  *
- * 1. pioneerSpotsRemaining:
- *    Starts at 50. Reduce only when a Campus Pioneer hostel completes
+ * 1. partnerSpotsRemaining:
+ *    Starts at 50. Reduce only when a Partner PGs / Hostels listing completes
  *    payment verification and authorisation (e.g. 50 -> 49 -> 48).
  *
  * 2. whatsappNumber / whatsappDisplay:
@@ -16,13 +16,13 @@
  * ============================================================================
  */
 export const OWNER_OFFER_CONFIG = {
-  pioneerSpotsRemaining: 50,
-  pioneerTotalSpots: 50,
+  partnerSpotsRemaining: 50,
+  partnerTotalSpots: 50,
   applicationFormEndpoint: '',
   paymentMode: 'whatsapp',
   whatsappNumber: '916291798411',
   whatsappDisplay: '+91 6291798411',
-  pioneerAmountInr: 999,
+  partnerAmountInr: 999,
   standardAmountInr: 5999,
   freeAmountInr: 0,
   gstPercent: 0,
@@ -91,17 +91,17 @@ export const OWNER_PLANS = [
     ],
   },
   {
-    id: 'Campus Pioneer',
-    portalId: 'Campus Pioneer (Paid)',
-    name: 'Campus Pioneer',
-    portalLabel: 'Paid Plan — Campus Pioneer Offer',
-    badge: `Campus Pioneer Offer, first ${OWNER_OFFER_CONFIG.pioneerTotalSpots} hostels only`,
-    priceInr: OWNER_OFFER_CONFIG.pioneerAmountInr,
+    id: 'Partner PGs / Hostels',
+    portalId: 'Partner PGs / Hostels (Paid)',
+    name: 'Partner PGs / Hostels',
+    portalLabel: 'Paid Plan — Partner PGs / Hostels',
+    badge: `Partner PGs / Hostels Offer, first ${OWNER_OFFER_CONFIG.partnerTotalSpots} listings only`,
+    priceInr: OWNER_OFFER_CONFIG.partnerAmountInr,
     regularAnchorInr: OWNER_OFFER_CONFIG.standardAmountInr,
-    priceLabel: `₹${OWNER_OFFER_CONFIG.pioneerAmountInr.toLocaleString('en-IN')} / Year 1`,
+    priceLabel: `₹${OWNER_OFFER_CONFIG.partnerAmountInr.toLocaleString('en-IN')} / Year 1`,
     periodLabel: 'for the first year',
-    subtitle: 'Includes everything in Standard at our Year-1 hostel launch rate.',
-    renewalNote: `Standard price: ₹${OWNER_OFFER_CONFIG.standardAmountInr.toLocaleString('en-IN')}/year on Year 2+ renewal • First ${OWNER_OFFER_CONFIG.pioneerTotalSpots} hostels only`,
+    subtitle: 'Includes everything in Standard at our Year-1 Partner PG / Hostel rate.',
+    renewalNote: `Standard price: ₹${OWNER_OFFER_CONFIG.standardAmountInr.toLocaleString('en-IN')}/year on Year 2+ renewal • First ${OWNER_OFFER_CONFIG.partnerTotalSpots} Partner PGs / Hostels only`,
     isPaid: true,
     highlighted: true,
     includes: [...PAID_PLAN_INCLUSIONS],
@@ -116,7 +116,7 @@ export const OWNER_PLANS = [
     regularAnchorInr: OWNER_OFFER_CONFIG.standardAmountInr,
     priceLabel: `₹${OWNER_OFFER_CONFIG.standardAmountInr.toLocaleString('en-IN')} / Year`,
     periodLabel: 'per year',
-    subtitle: 'Regular annual plan — also the Year 2+ renewal rate for Campus Pioneers.',
+    subtitle: 'Regular annual plan — also the Year 2+ renewal rate for Partner PGs / Hostels.',
     renewalNote: 'Manual annual renewal • Zero auto-debit, zero per-student brokerage',
     isPaid: true,
     highlighted: false,
@@ -139,9 +139,9 @@ export const OWNER_PORTAL_PLANS = OWNER_PLANS.map((plan) => ({
 }));
 
 export const OWNER_PAGE_SEO = {
-  title: 'For Hostel Owners — Zero Brokerage & Campus Pioneer Offer | WheresMyHostel.com',
+  title: 'For Hostel Owners — Zero Brokerage & Partner PGs / Hostels Plan | WheresMyHostel.com',
   description:
-    'Fill empty student hostel and PG seats directly with zero brokerage. Compare Free, Campus Pioneer (₹999 Year 1), and Standard (₹5,999/yr) plans and generate your itemized payment bill.',
+    'Fill empty student hostel and PG seats directly with zero brokerage. Compare Free, Partner PGs / Hostels (₹999 Year 1), and Standard (₹5,999/yr) plans and generate your itemized payment bill.',
   ogTitle: 'For Hostel & PG Owners — Zero-Brokerage Student Enquiries | WheresMyHostel.com',
   ogDescription:
     'Govt ID & PAN verified hostel listings, live vacancy control, views vs enquiries analytics, priority placement, and transparent annual billing.',
@@ -165,11 +165,11 @@ export function getOwnerFaqs(contactInfo) {
     },
     {
       q: 'What happens after the first year',
-      a: 'There are no surprise charges or auto-debits. Campus Pioneer hostels pay ₹999 for the first year. From Year 2 onward, renewal is at our regular Standard plan rate of ₹5,999 per year—and only if you choose to continue.',
+      a: 'There are no surprise charges or auto-debits. Partner PGs / Hostels pay ₹999 for the first year. From Year 2 onward, renewal is at our regular Standard plan rate of ₹5,999 per year—and only if you choose to continue.',
     },
     {
       q: 'What is included in the Payment Bill Generator',
-      a: 'Before paying anything, the Payment Bill Generator shows your selected plan rate, Campus Pioneer Year-1 savings (if applicable), GST (currently ₹0), total payable bill, renewal terms, and the complete list of included features.',
+      a: 'Before paying anything, the Payment Bill Generator shows your selected plan rate, Partner PGs / Hostels Year-1 savings (if applicable), GST (currently ₹0), total payable bill, renewal terms, and the complete list of included features.',
     },
   ];
 }

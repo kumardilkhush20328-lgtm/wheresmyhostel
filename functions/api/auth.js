@@ -1,4 +1,4 @@
-import { hashPassword, jsonResponse, mapUserRow } from './_utils';
+import { hashPassword, jsonResponse, mapUserRow, signAdminToken, verifyAdminRequest } from './_utils';
 
 export async function onRequestPost({ request, env }) {
   if (!env?.DB) {
@@ -104,7 +104,8 @@ export async function onRequestPost({ request, env }) {
             .run();
           adminRow = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(adminRow.id).first();
         }
-        return jsonResponse({ ok: true, user: mapUserRow(adminRow) });
+        const adminToken = await signAdminToken(expectedEmail, expectedPasskey);
+        return jsonResponse({ ok: true, user: mapUserRow(adminRow), adminToken });
       }
 
       const row = await env.DB.prepare('SELECT * FROM users WHERE email = ? AND role = ?')
@@ -178,6 +179,44 @@ export async function onRequestPost({ request, env }) {
         .run();
 
       return jsonResponse({ ok: true });
+    }
+
+    if (action === 'admin-delete-users') {
+      const authorized = await verifyAdminRequest(request, env);
+      if (!authorized) {
+        return jsonResponse({ ok: false, error: 'Unauthorized: Valid Admin session required.' }, 401);
+      }
+      const userIds = Array.isArray(body.userIds) ? body.userIds.filter(Boolean) : [];
+      if (userIds.length === 0) {
+        return jsonResponse({ ok: false, error: 'No account IDs selected.' }, 400);
+      }
+
+      const deletedIds = [];
+      for (const uid of userIds) {
+        const targetRow = await env.DB.prepare('SELECT id, role FROM users WHERE id = ?')
+          .bind(uid)
+          .first();
+        if (!targetRow || targetRow.role === 'admin') continue;
+        await env.DB.prepare('DELETE FROM enquiries WHERE student_id = ? OR owner_id = ?')
+          .bind(uid, uid)
+          .run();
+        await env.DB.prepare('DELETE FROM hostels WHERE owner_id = ?').bind(uid).run();
+        await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(uid).run();
+        deletedIds.push(uid);
+      }
+
+      if (deletedIds.length > 0) {
+        await env.DB.prepare('INSERT INTO audit_logs (id, action, admin, timestamp) VALUES (?, ?, ?, ?)')
+          .bind(
+            `log-${Date.now()}`,
+            `Admin deleted ${deletedIds.length} account ID(s): ${deletedIds.join(', ')}`,
+            body.adminName || 'WheresMyHostel Admin',
+            new Date().toISOString()
+          )
+          .run();
+      }
+
+      return jsonResponse({ ok: true, deletedIds });
     }
 
     if (action === 'launch-reset') {
