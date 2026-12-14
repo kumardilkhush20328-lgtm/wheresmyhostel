@@ -3,8 +3,6 @@ import { Eye, EyeOff, ShieldCheck, X } from 'lucide-react';
 import { CONTACT_INFO } from '../../data/mockData';
 import { cloudAuth } from '../../services/cloudflareSync';
 
-const ADMIN_PASSKEY_SHA256 = 'a6afcb787110efa7bc80f281c6191d2e87868ebaf49be105b4431613c88f8499';
-
 async function hashLocalPassword(password) {
   if (window.crypto?.subtle) {
     const bytes = new TextEncoder().encode(String(password || ''));
@@ -113,9 +111,19 @@ export default function AuthModal({
       const passwordHash = await hashLocalPassword(password);
 
       if (role === 'admin') {
+        const localPasskey = String(import.meta.env.VITE_LOCAL_ADMIN_PASSKEY || '').trim();
+        if (!localPasskey) {
+          showToast(
+            'Admin authentication requires Cloudflare server verification (or VITE_LOCAL_ADMIN_PASSKEY in .env.local for offline dev).',
+            'error'
+          );
+          setSubmitting(false);
+          return;
+        }
+        const expectedHash = await hashLocalPassword(localPasskey);
         if (
           normalizedEmail !== CONTACT_INFO.email.toLowerCase() ||
-          passwordHash !== ADMIN_PASSKEY_SHA256
+          passwordHash !== expectedHash
         ) {
           showToast('Invalid admin email or passkey.', 'error');
           setSubmitting(false);
@@ -127,7 +135,7 @@ export default function AuthModal({
               ...existingAdmin,
               email: CONTACT_INFO.email,
               phone: CONTACT_INFO.phoneDisplay,
-              passwordHash: ADMIN_PASSKEY_SHA256,
+              passwordHash: expectedHash,
               phoneVerified: true,
               verificationStatus: 'Verified',
             }
@@ -137,7 +145,7 @@ export default function AuthModal({
               email: CONTACT_INFO.email,
               phone: CONTACT_INFO.phoneDisplay,
               role: 'admin',
-              passwordHash: ADMIN_PASSKEY_SHA256,
+              passwordHash: expectedHash,
               phoneVerified: true,
               verificationStatus: 'Verified',
             };
@@ -238,26 +246,27 @@ export default function AuthModal({
           </button>
         </div>
 
-        <div className="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-2xl">
-          {[
-            { id: 'student', label: 'Student' },
-            { id: 'owner', label: 'Hostel Owner' },
-            { id: 'admin', label: 'Admin' },
-          ].map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              onClick={() => handleRoleSwitch(r.id)}
-              className={`py-2 rounded-xl text-xs font-bold transition ${
-                role === r.id
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
+        {initialRole !== 'admin' && (
+          <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+            {[
+              { id: 'student', label: 'Student' },
+              { id: 'owner', label: 'Hostel Owner' },
+            ].map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => handleRoleSwitch(r.id)}
+                className={`py-2 rounded-xl text-xs font-bold transition ${
+                  role === r.id
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {contextMessage && role !== 'admin' && (
           <div className="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 text-xs text-sky-950 font-medium leading-relaxed">

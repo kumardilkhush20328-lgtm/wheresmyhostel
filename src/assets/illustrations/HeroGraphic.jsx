@@ -11,6 +11,10 @@ export default function HeroGraphic({ totalVerifiedCount }) {
           <img
             src={assetUrl('images/hero-student-living.jpg')}
             alt="Modern verified student hostel living space on wheresmyhostel.com"
+            width="800"
+            height="600"
+            fetchPriority="high"
+            decoding="async"
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-900/20 via-transparent to-transparent pointer-events-none" />

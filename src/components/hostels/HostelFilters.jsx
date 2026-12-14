@@ -98,8 +98,11 @@ export default function HostelFilters({
 
       <div className="space-y-3">
         <div>
-          <label className="text-xs text-slate-600 font-semibold">State / UT</label>
+          <label htmlFor="filter-state-select" className="text-xs text-slate-700 font-semibold">
+            State / UT
+          </label>
           <select
+            id="filter-state-select"
             value={searchState}
             onChange={(e) => handleStateChange(e.target.value)}
             className="mt-1 w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-xs text-slate-900 focus:outline-none"
@@ -109,8 +112,11 @@ export default function HostelFilters({
         </div>
 
         <div>
-          <label className="text-xs text-slate-600 font-semibold">District</label>
+          <label htmlFor="filter-district-select" className="text-xs text-slate-700 font-semibold">
+            District
+          </label>
           <select
+            id="filter-district-select"
             value={searchDistrict}
             onChange={(e) => handleDistrictChange(e.target.value)}
             className="mt-1 w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-xs text-slate-900 focus:outline-none"
@@ -120,8 +126,11 @@ export default function HostelFilters({
         </div>
 
         <div>
-          <label className="text-xs text-slate-600 font-semibold">City / Town</label>
+          <label htmlFor="filter-city-select" className="text-xs text-slate-700 font-semibold">
+            City / Town
+          </label>
           <select
+            id="filter-city-select"
             value={searchCity}
             onChange={(e) => {
               const nextCity = e.target.value;
@@ -145,15 +154,16 @@ export default function HostelFilters({
         </div>
 
         <div>
-          <label className="text-xs text-slate-600 font-semibold">
+          <label htmlFor="filter-college-input" className="text-xs text-slate-700 font-semibold">
             College / Coaching (Type Yourself)
           </label>
           <input
+            id="filter-college-input"
             type="text"
             value={searchCollege}
             onChange={(e) => setSearchCollege(e.target.value)}
             placeholder="Enter college or coaching name"
-            className="mt-1 w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-xs text-slate-900 placeholder-slate-400 focus:outline-none"
+            className="mt-1 w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-xs text-slate-900 placeholder-slate-500 focus:outline-none"
           />
         </div>
 

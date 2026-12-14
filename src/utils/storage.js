@@ -29,16 +29,35 @@ export function saveStoredState(key, value) {
   }
 }
 
-export function clearAllStoredState() {
+export function clearAllStoredState({ preserveCurrentUser = false } = {}) {
   try {
     Object.keys(window.localStorage)
-      .filter(
-        (k) =>
+      .filter((k) => {
+        if (preserveCurrentUser && k === `${STORAGE_PREFIX}currentUser`) return false;
+        return (
           k.startsWith(STORAGE_PREFIX) ||
           LEGACY_PREFIXES.some((prefix) => k.startsWith(prefix))
-      )
+        );
+      })
       .forEach((k) => window.localStorage.removeItem(k));
   } catch {
     // Ignore errors
+  }
+}
+
+export async function clearAllCachesAndStorage({ preserveCurrentUser = false } = {}) {
+  clearAllStoredState({ preserveCurrentUser });
+  try {
+    window.sessionStorage.clear();
+  } catch {
+    // Ignore errors
+  }
+  try {
+    if (typeof window !== 'undefined' && 'caches' in window && window.caches?.keys) {
+      const keys = await window.caches.keys();
+      await Promise.all(keys.map((key) => window.caches.delete(key)));
+    }
+  } catch {
+    // Ignore cache API errors
   }
 }

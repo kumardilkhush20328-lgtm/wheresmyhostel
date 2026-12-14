@@ -1,33 +1,28 @@
 /**
  * ============================================================================
- * WheresMyHostel.com — Owner Pricing, Bill Config & WhatsApp Application Setup
+ * WheresMyHostel.com — Owner Pricing, Bill Config & Onboarding Terms Config
  * ============================================================================
- * Update the values inside OWNER_OFFER_CONFIG below whenever needed:
+ * Update OWNER_OFFER_CONFIG values below whenever needed:
  *
- * 1. foundingPartnerSpotsRemaining:
- *    Starts at 50. Reduce this number only when a Founding Partner owner
- *    completes payment verification & final approval (e.g. 50 -> 49 -> 48).
+ * 1. pioneerSpotsRemaining:
+ *    Starts at 50. Reduce only when a Campus Pioneer hostel completes
+ *    payment verification and authorisation (e.g. 50 -> 49 -> 48).
  *
  * 2. whatsappNumber / whatsappDisplay:
- *    Official team WhatsApp number where owners are contacted after submitting
- *    their subscription application (+91 6291798411).
+ *    Official WhatsApp payment desk (+91 6291798411).
  *
  * 3. gstPercent:
  *    Currently 0 (GST not charged). Update if/when GST billing applies.
- *
- * 4. applicationFormEndpoint:
- *    Optional Formspree / Google Form URL for backup email alerts in addition
- *    to Cloudflare Admin Panel > Subscription Queries.
  * ============================================================================
  */
 export const OWNER_OFFER_CONFIG = {
-  foundingPartnerSpotsRemaining: 50,
-  foundingPartnerTotalSpots: 50,
+  pioneerSpotsRemaining: 50,
+  pioneerTotalSpots: 50,
   applicationFormEndpoint: '',
   paymentMode: 'whatsapp',
   whatsappNumber: '916291798411',
   whatsappDisplay: '+91 6291798411',
-  foundingPartnerAmountInr: 999,
+  pioneerAmountInr: 999,
   standardAmountInr: 5999,
   freeAmountInr: 0,
   gstPercent: 0,
@@ -42,6 +37,34 @@ export const PAID_PLAN_INCLUSIONS = [
   'Priority placement in search results',
 ];
 
+export const OWNER_ONBOARDING_STEPS = [
+  {
+    step: '01',
+    title: 'Details Fill',
+    description: 'Submit hostel profile, seat count, rent/mess details, and plan selection.',
+  },
+  {
+    step: '02',
+    title: 'Document Verification',
+    description: 'Upload Residence Certificate (Photo + PDF) and 1 Government ID PDF.',
+  },
+  {
+    step: '03',
+    title: 'Document Review',
+    description: 'Submitted property details and KYC documents undergo compliance review.',
+  },
+  {
+    step: '04',
+    title: 'Payment',
+    description: 'Complete annual subscription payment for paid plans (₹0 for Free Listing).',
+  },
+  {
+    step: '05',
+    title: 'Payment Verification & Authorisation',
+    description: 'Payment proof is verified and your hostel listing is authorised live.',
+  },
+];
+
 export const OWNER_PLANS = [
   {
     id: 'Free Listing',
@@ -53,7 +76,7 @@ export const OWNER_PLANS = [
     priceLabel: '₹0',
     periodLabel: 'Zero cost',
     subtitle: 'Basic hostel presence at zero cost.',
-    renewalNote: 'Zero annual charge • Upgrade anytime via WhatsApp',
+    renewalNote: 'Zero annual charge • Upgrade anytime',
     isPaid: false,
     highlighted: false,
     includes: [
@@ -68,17 +91,17 @@ export const OWNER_PLANS = [
     ],
   },
   {
-    id: 'Founding Partner',
-    portalId: 'Founding Partner (Paid)',
-    name: 'Founding Partner',
-    portalLabel: 'Paid Plan — Founding Partner Offer',
-    badge: `Founding Partner Offer, first ${OWNER_OFFER_CONFIG.foundingPartnerTotalSpots} owners only`,
-    priceInr: OWNER_OFFER_CONFIG.foundingPartnerAmountInr,
+    id: 'Campus Pioneer',
+    portalId: 'Campus Pioneer (Paid)',
+    name: 'Campus Pioneer',
+    portalLabel: 'Paid Plan — Campus Pioneer Offer',
+    badge: `Campus Pioneer Offer, first ${OWNER_OFFER_CONFIG.pioneerTotalSpots} hostels only`,
+    priceInr: OWNER_OFFER_CONFIG.pioneerAmountInr,
     regularAnchorInr: OWNER_OFFER_CONFIG.standardAmountInr,
-    priceLabel: `₹${OWNER_OFFER_CONFIG.foundingPartnerAmountInr.toLocaleString('en-IN')} / Year 1`,
+    priceLabel: `₹${OWNER_OFFER_CONFIG.pioneerAmountInr.toLocaleString('en-IN')} / Year 1`,
     periodLabel: 'for the first year',
-    subtitle: 'Includes everything in Standard plus Year-1 Founding rate.',
-    renewalNote: `Standard price: ₹${OWNER_OFFER_CONFIG.standardAmountInr.toLocaleString('en-IN')}/year on Year 2+ renewal • First ${OWNER_OFFER_CONFIG.foundingPartnerTotalSpots} owners only`,
+    subtitle: 'Includes everything in Standard at our Year-1 hostel launch rate.',
+    renewalNote: `Standard price: ₹${OWNER_OFFER_CONFIG.standardAmountInr.toLocaleString('en-IN')}/year on Year 2+ renewal • First ${OWNER_OFFER_CONFIG.pioneerTotalSpots} hostels only`,
     isPaid: true,
     highlighted: true,
     includes: [...PAID_PLAN_INCLUSIONS],
@@ -93,7 +116,7 @@ export const OWNER_PLANS = [
     regularAnchorInr: OWNER_OFFER_CONFIG.standardAmountInr,
     priceLabel: `₹${OWNER_OFFER_CONFIG.standardAmountInr.toLocaleString('en-IN')} / Year`,
     periodLabel: 'per year',
-    subtitle: 'Regular annual plan — also the Year 2+ renewal rate for Founding Partners.',
+    subtitle: 'Regular annual plan — also the Year 2+ renewal rate for Campus Pioneers.',
     renewalNote: 'Manual annual renewal • Zero auto-debit, zero per-student brokerage',
     isPaid: true,
     highlighted: false,
@@ -111,17 +134,17 @@ export const OWNER_PORTAL_PLANS = OWNER_PLANS.map((plan) => ({
   subtitle: plan.subtitle,
   renewalNote: plan.isPaid ? plan.renewalNote : '',
   highlights: plan.isPaid
-    ? [...plan.includes, 'WhatsApp team payment verification & Admin approval']
+    ? [...plan.includes, 'WhatsApp payment verification & authorisation']
     : [...plan.includes, ...plan.excludes],
 }));
 
 export const OWNER_PAGE_SEO = {
-  title: 'For Hostel Owners — Zero Brokerage & Founding Partner Offer | WheresMyHostel.com',
+  title: 'For Hostel Owners — Zero Brokerage & Campus Pioneer Offer | WheresMyHostel.com',
   description:
-    'Fill empty student hostel and PG seats directly with zero brokerage. Compare Free, Founding Partner (₹999 Year 1), and Standard (₹5,999/yr) plans, generate an itemized payment bill, and activate quickly via WhatsApp team verification.',
+    'Fill empty student hostel and PG seats directly with zero brokerage. Compare Free, Campus Pioneer (₹999 Year 1), and Standard (₹5,999/yr) plans and generate your itemized payment bill.',
   ogTitle: 'For Hostel & PG Owners — Zero-Brokerage Student Enquiries | WheresMyHostel.com',
   ogDescription:
-    'Get a Govt ID & PAN verified hostel listing, live vacancy control, views vs enquiries analytics, priority placement, and transparent annual billing.',
+    'Govt ID & PAN verified hostel listings, live vacancy control, views vs enquiries analytics, priority placement, and transparent annual billing.',
   ogUrl: 'https://wheresmyhostel.com/#/for-owners',
 };
 
@@ -130,11 +153,11 @@ export function getOwnerFaqs(contactInfo) {
   return [
     {
       q: 'I already get students through other ways',
-      a: 'Most hostel owners use word of mouth, banners, or local contacts during peak weeks—and still end up with empty beds when students join late or drop out. WheresMyHostel runs alongside what you already do with zero commission per student, lets you show live vacant seats, and tracks exact profile views vs enquiries.',
+      a: 'Most hostel owners use word of mouth or local contacts during peak weeks—and still end up with empty beds later. WheresMyHostel runs alongside what you already do with zero commission per student, lets you show live vacant seats, and tracks exact profile views vs enquiries.',
     },
     {
-      q: 'How do payment and plan activation work',
-      a: `Nothing is charged automatically on this website. First check your exact total and included features in the Payment Bill Generator, then submit your application. Our team contacts you on WhatsApp (${whatsappDisplay}) to confirm your hostel details and share payment steps. Once paid, our Admin uploads your payment proof in the Admin Panel and issues Final Approval.`,
+      q: 'What are the steps for listing & plan activation',
+      a: `Activation follows 5 clear steps: (1) Details Fill, (2) Document Verification (Residence Certificate + Gov ID PDF), (3) Document Review, (4) Payment via our official WhatsApp desk (${whatsappDisplay}) for paid plans, and (5) Payment Verification & Authorisation.`,
     },
     {
       q: 'What counts as a lead',
@@ -142,11 +165,11 @@ export function getOwnerFaqs(contactInfo) {
     },
     {
       q: 'What happens after the first year',
-      a: 'There are no surprise charges or auto-debits. Founding Partners pay ₹999 for the first year. From Year 2 onward, renewal is at our regular Standard plan rate of ₹5,999 per year—and only if you choose to continue. If you prefer not to renew the paid plan, your hostel stays on the Free basic listing.',
+      a: 'There are no surprise charges or auto-debits. Campus Pioneer hostels pay ₹999 for the first year. From Year 2 onward, renewal is at our regular Standard plan rate of ₹5,999 per year—and only if you choose to continue.',
     },
     {
       q: 'What is included in the Payment Bill Generator',
-      a: 'Before you apply or pay anything, the Payment Bill Generator shows your selected plan rate, Founding Partner Year-1 discount (if applicable), GST (currently ₹0), total payable bill, renewal terms, and the full list of features included in your plan.',
+      a: 'Before paying anything, the Payment Bill Generator shows your selected plan rate, Campus Pioneer Year-1 savings (if applicable), GST (currently ₹0), total payable bill, renewal terms, and the complete list of included features.',
     },
   ];
 }

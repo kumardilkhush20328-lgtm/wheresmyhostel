@@ -30,15 +30,15 @@ export default function BrandLogo({ size = 'md', showTagline = true, dark = fals
             size === 'sm' ? 'text-base' : 'text-base sm:text-lg'
           } ${dark ? 'text-white' : 'text-slate-900'}`}
         >
-          wheresmy<span className="text-emerald-600">hostel</span>
-          <span className={`font-semibold text-xs ml-0.5 ${dark ? 'text-slate-400' : 'text-slate-400'}`}>
+          wheresmy<span className={dark ? 'text-emerald-400' : 'text-emerald-700'}>hostel</span>
+          <span className={`font-semibold text-xs ml-0.5 ${dark ? 'text-slate-300' : 'text-slate-600'}`}>
             .com
           </span>
         </div>
         {showTagline && (
           <div
             className={`text-[11px] font-medium tracking-wide mt-0.5 ${
-              dark ? 'text-slate-400' : 'text-slate-500'
+              dark ? 'text-slate-300' : 'text-slate-600'
             }`}
           >
             Verified Hostels • 0% Brokerage

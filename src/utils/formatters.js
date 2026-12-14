@@ -167,7 +167,13 @@ export function sanitizeNumericInput(rawValue, allowDecimal = false) {
  */
 export function getSubscriptionPriorityRank(hostel) {
   const plan = String(hostel?.listingPlan || hostel?.coords?.listingPlan || '').toLowerCase();
-  if (plan.includes('founding') || plan.includes('standard') || plan.includes('paid')) {
+  if (
+    plan.includes('pioneer') ||
+    plan.includes('campus') ||
+    plan.includes('founding') ||
+    plan.includes('standard') ||
+    plan.includes('paid')
+  ) {
     return 2;
   }
   return 1;

@@ -3,10 +3,10 @@ import {
   Compass,
   Building2,
   Heart,
-  ShieldCheck,
   Sparkles,
   LogOut,
   Menu,
+  MessageSquarePlus,
   X,
   Search,
 } from 'lucide-react';
@@ -18,6 +18,7 @@ export default function Navbar({
   currentUser,
   enquiriesCount,
   onOpenAuth,
+  onOpenFeedback,
   onLogout,
   quickQuery,
   onQuickSearch,
@@ -37,7 +38,7 @@ export default function Navbar({
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-xl border-b border-slate-200/80">
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xl border-b border-slate-200/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         <button
           type="button"
@@ -50,21 +51,22 @@ export default function Navbar({
         {/* Quick Search Bar on Desktop Explore/Dashboard */}
         <div className="hidden xl:flex items-center flex-1 max-w-xs mx-2">
           <div className="relative w-full">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
+              aria-label="Quick search hostels by city, college, or PIN"
               value={quickQuery}
               onChange={(e) => onQuickSearch(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') goTo('explore');
               }}
               placeholder="Search city, college, or PIN..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-xs text-slate-800 placeholder-slate-400 focus:outline-none transition"
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-xs text-slate-800 placeholder-slate-500 focus:outline-none transition"
             />
           </div>
         </div>
 
-        <nav className="hidden lg:flex items-center gap-1.5">
+        <nav className="hidden lg:flex items-center gap-1">
           <button
             type="button"
             onClick={() => goTo('home')}
@@ -103,6 +105,17 @@ export default function Navbar({
             <span>List Property</span>
           </button>
 
+          {onOpenFeedback && (
+            <button
+              type="button"
+              onClick={onOpenFeedback}
+              className={navLinkClass(false)}
+            >
+              <MessageSquarePlus className="w-4 h-4 text-emerald-600" />
+              <span>Feedback</span>
+            </button>
+          )}
+
           {currentUser?.role === 'student' && (
             <button
               type="button"
@@ -116,21 +129,10 @@ export default function Navbar({
               </span>
             </button>
           )}
-
-          {currentUser?.role === 'admin' && (
-            <button
-              type="button"
-              onClick={() => goTo('admin-dashboard')}
-              className={navLinkClass(activeView === 'admin-dashboard')}
-            >
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              <span>Admin Panel</span>
-            </button>
-          )}
         </nav>
 
         <div className="hidden lg:flex items-center gap-3 shrink-0">
-          {!currentUser ? (
+          {!currentUser || currentUser.role === 'admin' ? (
             <button
               type="button"
               onClick={() => onOpenAuth('student')}
@@ -144,7 +146,6 @@ export default function Navbar({
                 type="button"
                 onClick={() => {
                   if (currentUser.role === 'owner') goTo('owner-dashboard');
-                  else if (currentUser.role === 'admin') goTo('admin-dashboard');
                   else goTo('student-dashboard');
                 }}
                 className="flex items-center gap-2 text-left"
@@ -165,7 +166,8 @@ export default function Navbar({
                 type="button"
                 onClick={onLogout}
                 title="Logout"
-                className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-white transition"
+                aria-label="Logout"
+                className="p-1.5 text-slate-500 hover:text-rose-600 rounded-lg hover:bg-white transition"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -208,7 +210,7 @@ export default function Navbar({
                 : 'text-slate-700 hover:bg-slate-50'
             }`}
           >
-            For Owners (Pricing &amp; Guarantee)
+            For Owners (Plans &amp; Pricing)
           </button>
           <button
             type="button"
@@ -222,28 +224,32 @@ export default function Navbar({
             List Your Property
           </button>
 
+          {onOpenFeedback && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onOpenFeedback();
+              }}
+              className="flex items-center gap-2 w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <MessageSquarePlus className="w-4 h-4 text-emerald-600" />
+              <span>Feedback</span>
+            </button>
+          )}
+
           {currentUser?.role === 'student' && (
             <button
               type="button"
               onClick={() => goTo('student-dashboard')}
               className="block w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-emerald-700 bg-emerald-50"
             >
-              My Requests & Favourites ({enquiriesCount})
-            </button>
-          )}
-
-          {currentUser?.role === 'admin' && (
-            <button
-              type="button"
-              onClick={() => goTo('admin-dashboard')}
-              className="block w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-emerald-700 bg-emerald-50"
-            >
-              Admin Verification Panel
+              My Requests &amp; Favourites ({enquiriesCount})
             </button>
           )}
 
           <div className="pt-2 border-t border-slate-100">
-            {!currentUser ? (
+            {!currentUser || currentUser.role === 'admin' ? (
               <button
                 type="button"
                 onClick={() => {

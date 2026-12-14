@@ -2,11 +2,14 @@ import React, { useState } from 'react';
 import {
   CheckCircle2,
   Download,
+  Eye,
+  EyeOff,
   FileCheck2,
   Lock,
   MessageCircle,
   ReceiptText,
   RotateCcw,
+  Trash2,
   Upload,
 } from 'lucide-react';
 import {
@@ -43,11 +46,18 @@ export default function AdminDashboardView({
   onOpenAuth,
   isCloudSync,
   onClearAllLocalData,
+  onLaunchReset,
 }) {
   const [adminTab, setAdminTab] = useState('verification');
   const [rejectionReasons, setRejectionReasons] = useState({});
   const [paymentDrafts, setPaymentDrafts] = useState({});
   const [confirmResetAll, setConfirmResetAll] = useState(false);
+  const [launchModalOpen, setLaunchModalOpen] = useState(false);
+  const [resetConfirmText, setResetConfirmText] = useState('');
+  const [resetPasskey, setResetPasskey] = useState('');
+  const [showResetPasskey, setShowResetPasskey] = useState(false);
+  const [includeOwnersInReset, setIncludeOwnersInReset] = useState(true);
+  const [resettingLaunch, setResettingLaunch] = useState(false);
 
   if (!currentUser || currentUser.role !== 'admin') {
     return (
@@ -476,6 +486,21 @@ export default function AdminDashboardView({
             <strong>DPDP Rules Safeguards:</strong> {DPDP_INFO.auditLogRetention} • Breach notice{' '}
             {DPDP_INFO.breachNoticeWindow}.
           </div>
+          {onLaunchReset && (
+            <button
+              type="button"
+              onClick={() => {
+                setResetConfirmText('');
+                setResetPasskey('');
+                setShowResetPasskey(false);
+                setLaunchModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm transition"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Jan 1 Launch Reset (Delete Hostels, Students &amp; Cache)</span>
+            </button>
+          )}
           {!isCloudSync && onClearAllLocalData && (
             <div>
               {!confirmResetAll ? (
@@ -485,7 +510,7 @@ export default function AdminDashboardView({
                   className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold transition"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Reset All Local Data</span>
+                  <span>Reset Local Browser Only</span>
                 </button>
               ) : (
                 <div className="flex items-center gap-2 bg-white p-2 rounded-2xl border border-rose-300 shadow-sm">
@@ -513,6 +538,127 @@ export default function AdminDashboardView({
           )}
         </div>
       </div>
+
+      {launchModalOpen && (
+        <div className="bg-rose-50 border-2 border-rose-300 rounded-3xl p-6 shadow-elevated space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <div className="text-xs font-extrabold uppercase tracking-wider text-rose-800">
+                Pre-Launch Clean Wipe (Jan 1 Fresh Start)
+              </div>
+              <h2 className="font-display text-lg font-extrabold text-slate-900">
+                Delete All Hostels, Student IDs, Details &amp; Browser Cache
+              </h2>
+              <p className="text-xs text-slate-700 leading-relaxed max-w-2xl">
+                This permanently deletes all test Hostel listings, all Student accounts/IDs,
+                enquiries, reviews, feedbacks, contact/subscription test messages, and clears all
+                browser caches (<code>localStorage</code>, <code>sessionStorage</code>,{' '}
+                <code>CacheStorage</code>) so you start completely fresh for launch.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setLaunchModalOpen(false)}
+              className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700"
+            >
+              Cancel
+            </button>
+          </div>
+
+          <label className="flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={includeOwnersInReset}
+              onChange={(e) => setIncludeOwnersInReset(e.target.checked)}
+              className="rounded border-rose-300 text-rose-600"
+            />
+            <span>
+              Also delete test Hostel Owner accounts (keeps your Admin account signed in)
+            </span>
+          </label>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs max-w-2xl">
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">
+                Type <code>RESET</code> to confirm *
+              </label>
+              <input
+                type="text"
+                value={resetConfirmText}
+                onChange={(e) => setResetConfirmText(e.target.value)}
+                placeholder="RESET"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-rose-300 text-slate-900 font-bold focus:outline-none"
+              />
+            </div>
+
+            {isCloudSync && (
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Verify Admin Passkey *
+                </label>
+                <div className="relative">
+                  <input
+                    type={showResetPasskey ? 'text' : 'password'}
+                    value={resetPasskey}
+                    onChange={(e) => setResetPasskey(e.target.value)}
+                    placeholder="Enter Admin Passkey"
+                    className="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-white border border-rose-300 text-slate-900 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowResetPasskey((prev) => !prev)}
+                    aria-label={showResetPasskey ? 'Hide passkey' : 'Show passkey'}
+                    className="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-slate-800"
+                  >
+                    {showResetPasskey ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <button
+              type="button"
+              disabled={resettingLaunch}
+              onClick={async () => {
+                if (resetConfirmText.trim().toUpperCase() !== 'RESET') {
+                  showToast('Please type RESET in capital letters to confirm.', 'error');
+                  return;
+                }
+                if (isCloudSync && !resetPasskey.trim()) {
+                  showToast('Please enter your Admin Passkey to wipe cloud database.', 'error');
+                  return;
+                }
+                setResettingLaunch(true);
+                try {
+                  await onLaunchReset({
+                    adminPasskey: resetPasskey,
+                    includeOwners: includeOwnersInReset,
+                  });
+                  setLaunchModalOpen(false);
+                } catch (err) {
+                  showToast(err.message || 'Launch reset failed.', 'error');
+                } finally {
+                  setResettingLaunch(false);
+                }
+              }}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-extrabold shadow-sm transition"
+            >
+              <Trash2 className="w-4 h-4" />
+              <span>
+                {resettingLaunch
+                  ? 'Deleting All Data & Cache...'
+                  : 'Wipe All Hostels, Student IDs & Caches Now'}
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* KPI Metrics Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">

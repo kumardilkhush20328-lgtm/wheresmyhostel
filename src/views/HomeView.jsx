@@ -144,7 +144,7 @@ export default function HomeView({
 
               {/* Quick Campus Hub Pills */}
               <div className="space-y-2">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
                   Explore Major Student Hubs
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -191,10 +191,14 @@ export default function HomeView({
           <div className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-7 shadow-elevated">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                <label
+                  htmlFor="home-state-select"
+                  className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+                >
                   State / UT (All India)
                 </label>
                 <select
+                  id="home-state-select"
                   value={searchState}
                   onChange={(e) => handleStateChange(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-sm text-slate-900 focus:outline-none transition"
@@ -204,10 +208,14 @@ export default function HomeView({
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                <label
+                  htmlFor="home-district-select"
+                  className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+                >
                   District
                 </label>
                 <select
+                  id="home-district-select"
                   value={searchDistrict}
                   onChange={(e) => handleDistrictChange(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-sm text-slate-900 focus:outline-none transition"
@@ -220,9 +228,9 @@ export default function HomeView({
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
                   Hostel Type
-                </label>
+                </span>
                 <div className="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl">
                   {['All', 'Boys', 'Girls', 'Unisex'].map((t) => (
                     <button
@@ -242,10 +250,14 @@ export default function HomeView({
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                <label
+                  htmlFor="home-city-select"
+                  className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+                >
                   City / Town
                 </label>
                 <select
+                  id="home-city-select"
                   value={searchCity}
                   onChange={(e) => {
                     const nextCity = e.target.value;
@@ -277,10 +289,14 @@ export default function HomeView({
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                <label
+                  htmlFor="home-college-input"
+                  className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+                >
                   College / Coaching (Type Yourself)
                 </label>
                 <input
+                  id="home-college-input"
                   type="text"
                   value={searchCollege}
                   onChange={(e) => setSearchCollege(e.target.value)}
@@ -288,15 +304,19 @@ export default function HomeView({
                     if (e.key === 'Enter') onSearchSubmit();
                   }}
                   placeholder="Enter your college or coaching name"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-sm text-slate-900 placeholder-slate-400 focus:outline-none transition"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-sm text-slate-900 placeholder-slate-500 focus:outline-none transition"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                <label
+                  htmlFor="home-pincode-input"
+                  className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+                >
                   Write PIN Code
                 </label>
                 <input
+                  id="home-pincode-input"
                   type="text"
                   inputMode="numeric"
                   maxLength={6}
@@ -306,7 +326,7 @@ export default function HomeView({
                     if (e.key === 'Enter') onSearchSubmit();
                   }}
                   placeholder="e.g. 741235 / 110001"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-sm text-slate-900 placeholder-slate-400 focus:outline-none transition tabular-nums"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-sm text-slate-900 placeholder-slate-500 focus:outline-none transition tabular-nums"
                 />
                 {pinHint && (
                   <div className="text-[10px] font-semibold text-emerald-700 mt-1 truncate">
@@ -321,12 +341,15 @@ export default function HomeView({
             <div className="mt-5 pt-5 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
               <div className="flex-1 max-w-md">
                 <div className="flex items-center justify-between text-xs mb-2">
-                  <span className="text-slate-600 font-semibold">Max Monthly Room Rent</span>
+                  <label htmlFor="home-budget-slider" className="text-slate-700 font-semibold">
+                    Max Monthly Room Rent
+                  </label>
                   <span className="text-emerald-700 font-extrabold text-sm tabular-nums">
                     {formatINR(maxBudget)} / mo
                   </span>
                 </div>
                 <input
+                  id="home-budget-slider"
                   type="range"
                   min={3000}
                   max={25000}
@@ -389,7 +412,7 @@ export default function HomeView({
                     <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 group-hover:text-emerald-700 transition">
                       {loc.city}
                     </h3>
-                    <span className="text-xs text-slate-400 truncate">
+                    <span className="text-xs text-slate-600 truncate">
                       ({loc.district}, {loc.state})
                     </span>
                   </div>
@@ -409,7 +432,7 @@ export default function HomeView({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-3">
           <div>
             <span className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-              Admin Approved & KYC Checked
+              Verified Hostels &amp; KYC Checked
             </span>
             <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
               Verified Hostels & PGs
@@ -442,7 +465,7 @@ export default function HomeView({
               <button
                 type="button"
                 onClick={onOpenOwnerSignup}
-                className="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm transition shadow-sm"
+                className="px-6 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs sm:text-sm transition shadow-sm"
               >
                 Register & Verify Your Hostel Free →
               </button>
@@ -546,7 +569,7 @@ export default function HomeView({
               <button
                 type="button"
                 onClick={onOpenOwnerSignup}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shrink-0 transition shadow-sm"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs sm:text-sm shrink-0 transition shadow-sm"
               >
                 <span>List Your Hostel Free</span>
                 <ArrowRight className="w-4 h-4" />
@@ -686,6 +709,7 @@ export default function HomeView({
                 <input
                   required
                   type="text"
+                  aria-label="Your Full Name"
                   value={contactForm.name}
                   onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
                   placeholder="Your Full Name"
@@ -694,6 +718,7 @@ export default function HomeView({
                 <input
                   required
                   type="email"
+                  aria-label="Email Address"
                   value={contactForm.email}
                   onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
                   placeholder="Email Address"
@@ -703,6 +728,7 @@ export default function HomeView({
               <input
                 required
                 type="text"
+                aria-label="City or College Name"
                 value={contactForm.locationInfo}
                 onChange={(e) => setContactForm({ ...contactForm, locationInfo: e.target.value })}
                 placeholder="City / College Name"
@@ -711,6 +737,7 @@ export default function HomeView({
               <textarea
                 required
                 rows={3}
+                aria-label="Your message"
                 value={contactForm.message}
                 onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
                 placeholder="How can we assist you?"

@@ -180,6 +180,51 @@ export async function onRequestPost({ request, env }) {
       return jsonResponse({ ok: true });
     }
 
+    if (action === 'launch-reset') {
+      const { adminEmail, adminPasskey, includeOwners = true } = body;
+      const expectedPasskey = env.ADMIN_PASSKEY;
+      const expectedEmail = String(env.ADMIN_EMAIL || 'wheresmyhostel@gmail.com')
+        .trim()
+        .toLowerCase();
+      if (!expectedPasskey) {
+        return jsonResponse(
+          { ok: false, error: 'ADMIN_PASSKEY is not configured on Cloudflare Pages.' },
+          500
+        );
+      }
+      if (
+        String(adminEmail || '').trim().toLowerCase() !== expectedEmail ||
+        adminPasskey !== expectedPasskey
+      ) {
+        return jsonResponse(
+          { ok: false, error: 'Invalid Admin Passkey. Launch reset denied.' },
+          401
+        );
+      }
+
+      await env.DB.prepare('DELETE FROM enquiries').run();
+      await env.DB.prepare('DELETE FROM reviews').run();
+      await env.DB.prepare('DELETE FROM feedbacks').run();
+      await env.DB.prepare('DELETE FROM contact_messages').run();
+      await env.DB.prepare('DELETE FROM hostels').run();
+      if (includeOwners) {
+        await env.DB.prepare("DELETE FROM users WHERE role != 'admin'").run();
+      } else {
+        await env.DB.prepare("DELETE FROM users WHERE role = 'student'").run();
+      }
+      await env.DB.prepare('DELETE FROM audit_logs').run();
+      await env.DB.prepare('INSERT INTO audit_logs (id, action, admin, timestamp) VALUES (?, ?, ?, ?)')
+        .bind(
+          `log-${Date.now()}`,
+          `Jan 1 Launch Reset executed — purged all hostels, student IDs, enquiries, reviews, messages${includeOwners ? ' & test owners' : ''}.`,
+          'WheresMyHostel Admin',
+          new Date().toISOString()
+        )
+        .run();
+
+      return jsonResponse({ ok: true });
+    }
+
     return jsonResponse({ ok: false, error: 'Unsupported auth action.' }, 400);
   } catch (err) {
     return jsonResponse({ ok: false, error: err.message }, 500);

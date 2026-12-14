@@ -205,6 +205,8 @@ export default function OwnerDashboardView({
     const isRoomOnly = form.messPlanType === 'Room Only (No Food)';
     const chosenPlan = form.listingPlan || 'Free Listing';
     const isPaidPlan =
+      String(chosenPlan).includes('Pioneer') ||
+      String(chosenPlan).includes('Campus') ||
       String(chosenPlan).includes('Founding') ||
       String(chosenPlan).includes('Standard') ||
       String(chosenPlan).includes('Paid');
@@ -536,7 +538,9 @@ export default function OwnerDashboardView({
                   currentUser.adminFeedback ||
                   'Please re-upload a clear Residence Certificate (Photo + PDF) and Government ID PDF.'
                 }`
-              : 'Mandatory KYC required before listings go live publicly. Upload your Residence Certificate (Photo + PDF) and 1 Gov ID PDF in Document Verification.'}
+              : ownerHostels.length > 0 && Boolean(currentUser?.documents?.residencePdfDataUrl)
+              ? 'Submitted — Document Review in Progress.'
+              : 'Mandatory KYC required before authorisation. Upload your Residence Certificate (Photo + PDF) and 1 Gov ID PDF in Document Verification.'}
           </p>
         </div>
 
@@ -557,6 +561,8 @@ export default function OwnerDashboardView({
         const activePlan = primaryHostel?.listingPlan || 'Not selected yet';
         const activeBill = calculateSubscriptionBill(activePlan);
         const isPaidSelected =
+          String(activePlan).includes('Pioneer') ||
+          String(activePlan).includes('Campus') ||
           String(activePlan).includes('Founding') ||
           String(activePlan).includes('Standard') ||
           String(activePlan).includes('Paid');
@@ -565,22 +571,22 @@ export default function OwnerDashboardView({
           subStatus === 'Final Approved' || Boolean(primaryHostel?.finalApprovedAt);
         const statusSummary =
           currentUser.verificationStatus === 'Verified' && hasHostel
-            ? 'Verified & Live Publicly'
+            ? 'Authorised & Live Publicly'
             : currentUser.verificationStatus === 'Temporary Verified' && hasHostel
             ? 'Temporarily Live (Upload Gov ID PDF for Permanent Badge)'
             : currentUser.verificationStatus === 'Rejected'
-            ? 'Action Needed — Application Rejected'
+            ? 'Action Needed — Document Review Rejected'
             : hasHostel && hasKycDocs
-            ? 'Application Submitted — Under Admin Review'
+            ? 'Application Submitted — Under Document Review'
             : hasHostel
-            ? 'Hostel Details Saved — Pending KYC Upload'
-            : 'Setup Incomplete — Add Hostel & KYC Documents';
+            ? 'Details Filled — Pending Document Verification'
+            : 'Step 1 Pending — Fill Details & Upload Documents';
 
         return (
           <div className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-soft space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   Your Listing Application Status
                 </div>
                 <div className="font-display font-extrabold text-slate-900 text-base sm:text-lg mt-0.5">
@@ -610,21 +616,21 @@ export default function OwnerDashboardView({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
               <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
-                <div className="font-bold text-slate-900">1. Hostel &amp; Plan Setup</div>
+                <div className="font-bold text-slate-900">1. Details Fill</div>
                 <div className={hasHostel ? 'text-emerald-700 font-semibold' : 'text-amber-700 font-semibold'}>
-                  {hasHostel ? `✓ Saved (${activePlan})` : 'Pending — Add Hostel'}
+                  {hasHostel ? `✓ Completed (${activePlan})` : 'Pending'}
                 </div>
               </div>
               <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
-                <div className="font-bold text-slate-900">2. KYC Documents</div>
+                <div className="font-bold text-slate-900">2. Document Verification</div>
                 <div className={hasKycDocs ? 'text-emerald-700 font-semibold' : 'text-amber-700 font-semibold'}>
-                  {hasKycDocs ? '✓ Documents Uploaded' : 'Pending — Upload PDFs'}
+                  {hasKycDocs ? '✓ Docs Uploaded' : 'Upload PDFs'}
                 </div>
               </div>
               <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
-                <div className="font-bold text-slate-900">3. Admin Review</div>
+                <div className="font-bold text-slate-900">3. Document Review</div>
                 <div
                   className={
                     isOwnerApproved
@@ -637,30 +643,18 @@ export default function OwnerDashboardView({
                   {isOwnerApproved
                     ? `✓ ${currentUser.verificationStatus}`
                     : currentUser.verificationStatus === 'Rejected'
-                    ? 'Rejected (Check Reason)'
+                    ? 'Rejected'
                     : hasHostel && hasKycDocs
-                    ? 'In Admin Review Queue'
+                    ? 'Under Review'
                     : 'Waiting for Step 1 & 2'}
                 </div>
               </div>
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
-                <div className="font-bold text-slate-900">
-                  4. WhatsApp Payment &amp; Final Approval
-                </div>
-                <div
-                  className={
-                    isSubFinalApproved
-                      ? 'text-emerald-700 font-bold'
-                      : isPaidSelected
-                      ? 'text-amber-800 font-semibold'
-                      : 'text-slate-600 font-semibold'
-                  }
-                >
-                  {isSubFinalApproved
-                    ? `✓ Final Approved (${primaryHostel?.paymentProofRef ? `Ref: ${primaryHostel.paymentProofRef}` : `₹${activeBill.totalPayableInr}`})`
-                    : isPaidSelected
-                    ? `Bill: ₹${activeBill.totalPayableInr.toLocaleString('en-IN')} • ${subStatus || `WhatsApp ${OWNER_OFFER_CONFIG.whatsappDisplay}`}`
-                    : 'Free Listing (₹0)'}
+              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                <div className="font-bold text-slate-900">4. Payment</div>
+                <div className="text-slate-700 font-semibold">
+                  {isPaidSelected
+                    ? `₹${activeBill.totalPayableInr.toLocaleString('en-IN')} (${OWNER_OFFER_CONFIG.whatsappDisplay})`
+                    : '₹0 (Free Plan)'}
                 </div>
                 {isPaidSelected && !isSubFinalApproved && (
                   <a
@@ -677,9 +671,27 @@ export default function OwnerDashboardView({
                     className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:underline"
                   >
                     <MessageCircle className="w-3 h-3" />
-                    <span>Message Team on WhatsApp →</span>
+                    <span>WhatsApp Desk →</span>
                   </a>
                 )}
+              </div>
+              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                <div className="font-bold text-slate-900">5. Authorisation</div>
+                <div
+                  className={
+                    isSubFinalApproved && isOwnerApproved
+                      ? 'text-emerald-700 font-bold'
+                      : 'text-slate-600 font-semibold'
+                  }
+                >
+                  {isSubFinalApproved
+                    ? `✓ Payment Verified${primaryHostel?.paymentProofRef ? ` (${primaryHostel.paymentProofRef})` : ''}`
+                    : isPaidSelected
+                    ? subStatus || 'Pending Payment Verification'
+                    : isOwnerApproved
+                    ? '✓ Authorised Live'
+                    : 'Pending Review'}
+                </div>
               </div>
             </div>
 
@@ -780,6 +792,8 @@ export default function OwnerDashboardView({
                             </span>
                             <span
                               className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                                String(h.listingPlan || '').includes('Pioneer') ||
+                                String(h.listingPlan || '').includes('Campus') ||
                                 String(h.listingPlan || '').includes('Founding') ||
                                 String(h.listingPlan || '').includes('Paid')
                                   ? 'bg-emerald-600 text-white border-emerald-600'
@@ -808,10 +822,10 @@ export default function OwnerDashboardView({
                               }
                             >
                               {h.verificationStatus === 'Verified'
-                                ? 'Approved & Live to Students'
+                                ? 'Authorised & Live to Students'
                                 : h.verificationStatus === 'Rejected'
                                 ? 'Rejected — Update & Re-submit'
-                                : 'Submitted — Waiting for KYC / Admin Review'}
+                                : 'Submitted — Document & Payment Review'}
                             </span>
                           </p>
                         </div>
@@ -961,8 +975,8 @@ export default function OwnerDashboardView({
                 1. Choose Your Listing Plan (Free vs Paid) *
               </legend>
               <span className="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold tabular-nums">
-                Only {OWNER_OFFER_CONFIG.foundingPartnerSpotsRemaining} of{' '}
-                {OWNER_OFFER_CONFIG.foundingPartnerTotalSpots} Founding Partner spots left
+                Only {OWNER_OFFER_CONFIG.pioneerSpotsRemaining} of{' '}
+                {OWNER_OFFER_CONFIG.pioneerTotalSpots} Campus Pioneer spots left
               </span>
             </div>
 
@@ -1049,7 +1063,7 @@ export default function OwnerDashboardView({
                     </div>
                     <div className="text-slate-600">
                       {selectedBill.plan.isPaid
-                        ? `Humari team WhatsApp (${OWNER_OFFER_CONFIG.whatsappDisplay}) par contact karke payment verify karegi aur Admin Panel se proof upload karke Final Approval degi.`
+                        ? 'Steps: Details Fill → Document Verification → Document Review → Payment → Payment Verification & Authorisation.'
                         : 'Zero annual charge — free basic directory listing.'}
                     </div>
                   </div>
@@ -1634,7 +1648,7 @@ export default function OwnerDashboardView({
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-bold">
               <Lock className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Admin-Only Two-Stage Owner KYC Vault</span>
+              <span>Private Two-Stage Owner KYC Vault</span>
             </div>
             <h2 className="font-display text-xl font-extrabold text-slate-900">
               Residence Certificate (Photo + PDF) & Single Government ID PDF
@@ -1642,7 +1656,7 @@ export default function OwnerDashboardView({
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
               Submit your <strong>Residence Certificate</strong> (Owner Photo + PDF) for temporary
               verification, and upload any <strong>ONE Government ID</strong> strictly in PDF
-              format for full verification. Files remain strictly private to Platform Admins.
+              format for full verification.
             </p>
           </div>
 
@@ -1809,9 +1823,8 @@ export default function OwnerDashboardView({
               />
               <span>
                 I freely consent (DPDP Act 2023) to WheresMyHostel.com storing and verifying my
-                Residence Certificate and Government ID PDF strictly for Admin-only owner KYC
-                verification. I may withdraw consent and purge these files anytime from Profile &amp;
-                DPDP Privacy.
+                Residence Certificate and Government ID PDF strictly for verification review. I may
+                withdraw consent and purge these files anytime from Profile &amp; DPDP Privacy.
               </span>
             </label>
 
@@ -1820,7 +1833,7 @@ export default function OwnerDashboardView({
               disabled={saving}
               className="px-6 py-3 rounded-xl bg-slate-900 hover:bg-emerald-600 disabled:opacity-60 text-white font-extrabold text-sm transition"
             >
-              {saving ? 'Submitting...' : 'Submit Documents for Admin Verification'}
+              {saving ? 'Submitting...' : 'Submit Documents for Verification'}
             </button>
           </form>
         </div>

@@ -2,13 +2,11 @@ import React, { useState } from 'react';
 import {
   ArrowRight,
   BarChart3,
-  Building2,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Clock,
-  FileCheck2,
   IndianRupee,
   Mail,
   MessageCircle,
@@ -20,6 +18,7 @@ import {
 } from 'lucide-react';
 import {
   OWNER_OFFER_CONFIG,
+  OWNER_ONBOARDING_STEPS,
   OWNER_PLANS,
   PAID_PLAN_INCLUSIONS,
   getOwnerFaqs,
@@ -55,29 +54,6 @@ const PROBLEM_POINTS = [
   },
 ];
 
-const HOW_IT_WORKS_STEPS = [
-  {
-    step: '01',
-    icon: Building2,
-    title: 'Check bill & submit application',
-    description:
-      'Compare our 3 plans, calculate your exact payable bill in the Payment Bill Generator, and submit your hostel details.',
-  },
-  {
-    step: '02',
-    icon: MessageCircle,
-    title: 'WhatsApp verification & payment',
-    description: `Our team contacts you on WhatsApp (${OWNER_OFFER_CONFIG.whatsappDisplay}) to verify KYC/hostel details and confirm your plan payment.`,
-  },
-  {
-    step: '03',
-    icon: FileCheck2,
-    title: 'Proof upload & Final Approval',
-    description:
-      'Admin uploads your payment proof inside the Admin Panel, gives Final Approval, and your verified hostel goes live to students.',
-  },
-];
-
 const INITIAL_FORM = {
   ownerName: '',
   hostelName: '',
@@ -87,7 +63,7 @@ const INITIAL_FORM = {
   vacantSeats: '',
   phone: '',
   email: '',
-  plan: 'Founding Partner',
+  plan: 'Campus Pioneer',
 };
 
 export default function ForOwnersView({
@@ -97,8 +73,8 @@ export default function ForOwnersView({
   onOpenLegal,
 }) {
   const {
-    foundingPartnerSpotsRemaining,
-    foundingPartnerTotalSpots,
+    pioneerSpotsRemaining,
+    pioneerTotalSpots,
     applicationFormEndpoint,
     whatsappDisplay,
   } = OWNER_OFFER_CONFIG;
@@ -115,7 +91,7 @@ export default function ForOwnersView({
   const [showNewForm, setShowNewForm] = useState(() => !loadStoredState('ownerApplication', null));
 
   const freePlan = OWNER_PLANS.find((p) => p.id === 'Free Listing') || OWNER_PLANS[0];
-  const foundingPlan = OWNER_PLANS.find((p) => p.id === 'Founding Partner') || OWNER_PLANS[1];
+  const pioneerPlan = OWNER_PLANS.find((p) => p.id === 'Campus Pioneer') || OWNER_PLANS[1];
   const standardPlan = OWNER_PLANS.find((p) => p.id === 'Standard') || OWNER_PLANS[2];
 
   const selectPlanAndScroll = (planName, targetId = 'owner-apply-form') => {
@@ -209,8 +185,8 @@ export default function ForOwnersView({
         amountInr: bill.subtotalInr,
         gstInr: bill.gstInr,
         totalInr: bill.totalPayableInr,
-        paymentMode: `WhatsApp Team (${whatsappDisplay})`,
-        paymentStatus: 'Pending WhatsApp Contact',
+        paymentMode: `WhatsApp (${whatsappDisplay})`,
+        paymentStatus: 'Pending Document & Payment Verification',
         includes: bill.includes,
       });
 
@@ -231,7 +207,7 @@ export default function ForOwnersView({
         gstInr: bill.gstInr,
         totalInr: bill.totalPayableInr,
         includes: bill.includes,
-        status: 'Application Submitted — Waiting for WhatsApp Contact',
+        status: 'Details Submitted — Next: Document Verification',
         sentRemotely,
       };
       saveStoredState('ownerApplication', storedRecord);
@@ -239,9 +215,7 @@ export default function ForOwnersView({
       setShowNewForm(false);
       setForm(INITIAL_FORM);
       setDpdpConsent(false);
-      showToast(
-        `Application ${applicationId} submitted! Our team will contact you on WhatsApp (${whatsappDisplay}).`
-      );
+      showToast(`Application ${applicationId} submitted! Next step: Document Verification.`);
     } catch (err) {
       showToast(
         err.message ||
@@ -279,17 +253,16 @@ export default function ForOwnersView({
 
             <p className="text-slate-600 text-base sm:text-lg max-w-2xl leading-relaxed">
               Show parents and students a Govt ID &amp; PAN verified listing, update vacant beds in
-              real time, and get student enquiries straight in your dashboard—without paying brokers
-              a month’s rent.
+              real time, and get direct student enquiries—without paying brokers a month’s rent.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
                 type="button"
-                onClick={() => selectPlanAndScroll('Founding Partner')}
+                onClick={() => selectPlanAndScroll('Campus Pioneer')}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-2xl bg-slate-900 hover:bg-emerald-600 text-white font-extrabold text-sm sm:text-base shadow-sm transition"
               >
-                <span>Become a Founding Partner</span>
+                <span>Join Campus Pioneer</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
               <button
@@ -302,21 +275,21 @@ export default function ForOwnersView({
               </button>
             </div>
             <p className="text-xs sm:text-sm font-medium text-slate-600">
-              Pehle {foundingPartnerTotalSpots} owners ke liye sirf ₹999 (Year 1) — apply karne par
-              humari team WhatsApp (<strong>{whatsappDisplay}</strong>) par aapse contact karegi.
+              First {pioneerTotalSpots} hostels at ₹999 (Year 1) — transparent annual billing, zero
+              per-student brokerage.
             </p>
           </div>
 
-          {/* Founding Partner Snapshot Card */}
+          {/* Campus Pioneer Snapshot Card */}
           <div className="lg:col-span-5">
             <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-7 shadow-elevated space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">
                   <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Founding Partner Offer</span>
+                  <span>Campus Pioneer Offer</span>
                 </span>
                 <span className="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-xs font-extrabold tabular-nums">
-                  Only {foundingPartnerSpotsRemaining} of {foundingPartnerTotalSpots} spots left
+                  Only {pioneerSpotsRemaining} of {pioneerTotalSpots} spots left
                 </span>
               </div>
 
@@ -329,7 +302,7 @@ export default function ForOwnersView({
                 </div>
                 <p className="text-xs text-slate-600 font-medium">
                   Regular price: <strong className="text-slate-900">₹5,999/year</strong> (same rate
-                  on Year 2 renewal). First {foundingPartnerTotalSpots} owners only.
+                  on Year 2 renewal). First {pioneerTotalSpots} hostels only.
                 </p>
               </div>
 
@@ -342,15 +315,9 @@ export default function ForOwnersView({
                 ))}
               </ul>
 
-              <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 font-semibold leading-relaxed space-y-1">
-                <div className="flex items-center gap-1.5 text-emerald-800 font-bold">
-                  <MessageCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>WhatsApp Team Payment &amp; Proof Approval</span>
-                </div>
-                <div className="text-[11px] font-medium text-emerald-900">
-                  Apply karne ke baad humari team {whatsappDisplay} se WhatsApp par contact karegi,
-                  payment receive hone par Admin Panel me proof upload karke Final Approval degi.
-                </div>
+              <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 font-medium leading-relaxed">
+                <strong>Required Process:</strong> Details Fill → Document Verification → Document
+                Review → Payment → Payment Verification &amp; Authorisation.
               </div>
             </div>
           </div>
@@ -390,7 +357,7 @@ export default function ForOwnersView({
         </div>
       </section>
 
-      {/* 3. HOW IT WORKS */}
+      {/* 3. ONBOARDING STEPS & TERMS (CONCISE 5 STEPS) */}
       <section
         aria-labelledby="owner-how-heading"
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"
@@ -398,34 +365,29 @@ export default function ForOwnersView({
         <div className="bg-slate-50 border border-slate-200 rounded-3xl p-6 sm:p-10 space-y-8">
           <div className="max-w-2xl space-y-2">
             <span className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-              How It Works
+              Onboarding &amp; Verification Terms
             </span>
             <h2
               id="owner-how-heading"
               className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900"
             >
-              Activate Your Subscription in 3 Simple Steps
+              5-Step Verification &amp; Authorisation Process
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {HOW_IT_WORKS_STEPS.map((item) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            {OWNER_ONBOARDING_STEPS.map((item) => (
               <div
                 key={item.step}
-                className="p-6 rounded-2xl bg-white border border-slate-200 shadow-soft space-y-3"
+                className="p-5 rounded-2xl bg-white border border-slate-200 shadow-soft space-y-2.5"
               >
-                <div className="flex items-center justify-between">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700">
-                    <item.icon className="w-5 h-5" />
-                  </div>
-                  <span className="text-xs font-extrabold text-slate-400 tracking-wider tabular-nums">
-                    STEP {item.step}
-                  </span>
-                </div>
-                <h3 className="font-display font-bold text-base sm:text-lg text-slate-900">
+                <span className="inline-block px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] font-extrabold text-emerald-800 tabular-nums">
+                  STEP {item.step}
+                </span>
+                <h3 className="font-display font-bold text-sm sm:text-base text-slate-900">
                   {item.title}
                 </h3>
-                <p className="text-sm text-slate-600 leading-relaxed">{item.description}</p>
+                <p className="text-xs text-slate-600 leading-relaxed">{item.description}</p>
               </div>
             ))}
           </div>
@@ -450,14 +412,14 @@ export default function ForOwnersView({
               Simple Annual Pricing Without Renewal Surprises
             </h2>
             <p className="text-sm sm:text-base text-slate-600">
-              Founding Partners lock ₹999 for the first year and renew at our standard ₹5,999/year
+              Campus Pioneers lock ₹999 for the first year and renew at our standard ₹5,999/year
               rate afterwards.
             </p>
           </div>
 
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm font-extrabold self-start md:self-auto tabular-nums">
             <span>
-              Only {foundingPartnerSpotsRemaining} of {foundingPartnerTotalSpots} spots left
+              Only {pioneerSpotsRemaining} of {pioneerTotalSpots} spots left
             </span>
           </div>
         </div>
@@ -516,44 +478,44 @@ export default function ForOwnersView({
             </div>
           </div>
 
-          {/* Card 2: Founding Partner (Highlighted) */}
+          {/* Card 2: Campus Pioneer (Highlighted) */}
           <div className="order-first lg:order-none bg-white border-2 border-emerald-600 rounded-3xl p-6 sm:p-7 shadow-elevated flex flex-col justify-between space-y-6">
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="px-3 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold">
-                  {foundingPlan.badge}
+                  {pioneerPlan.badge}
                 </span>
               </div>
 
               <div className="inline-flex items-center px-3 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-extrabold tabular-nums">
-                Only {foundingPartnerSpotsRemaining} of {foundingPartnerTotalSpots} spots left
+                Only {pioneerSpotsRemaining} of {pioneerTotalSpots} spots left
               </div>
 
               <div>
                 <h3 className="font-display text-xl font-extrabold text-slate-900">
-                  {foundingPlan.name}
+                  {pioneerPlan.name}
                 </h3>
-                <p className="text-xs text-slate-600 mt-1">{foundingPlan.subtitle}</p>
+                <p className="text-xs text-slate-600 mt-1">{pioneerPlan.subtitle}</p>
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-baseline gap-2 flex-wrap">
                   <span className="font-display text-4xl font-extrabold text-slate-900 tabular-nums">
-                    ₹{foundingPlan.priceInr.toLocaleString('en-IN')}
+                    ₹{pioneerPlan.priceInr.toLocaleString('en-IN')}
                   </span>
                   <span className="text-sm font-semibold text-slate-600">
-                    {foundingPlan.periodLabel}
+                    {pioneerPlan.periodLabel}
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed">
                   <strong>Standard price: ₹{standardPlan.priceInr.toLocaleString('en-IN')}/year.</strong>{' '}
-                  Founding Partners renew at the regular ₹{standardPlan.priceInr.toLocaleString('en-IN')}/year
-                  price after the first year.
+                  Renews at the regular ₹{standardPlan.priceInr.toLocaleString('en-IN')}/year price
+                  after the first year.
                 </div>
               </div>
 
               <ul className="space-y-2.5 pt-2 border-t border-slate-100 text-sm text-slate-700">
-                {foundingPlan.includes.map((item) => (
+                {pioneerPlan.includes.map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                     <span>{item}</span>
@@ -565,23 +527,19 @@ export default function ForOwnersView({
             <div className="space-y-2">
               <button
                 type="button"
-                onClick={() => selectPlanAndScroll(foundingPlan.id)}
+                onClick={() => selectPlanAndScroll(pioneerPlan.id)}
                 className="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-sm transition flex items-center justify-center gap-2"
               >
-                <span>Become a Founding Partner</span>
+                <span>Join Campus Pioneer</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
               <button
                 type="button"
-                onClick={() => selectPlanAndScroll(foundingPlan.id, 'owner-bill-generator')}
+                onClick={() => selectPlanAndScroll(pioneerPlan.id, 'owner-bill-generator')}
                 className="w-full py-1.5 text-xs font-bold text-emerald-700 hover:underline"
               >
-                Generate ₹{foundingPlan.priceInr.toLocaleString('en-IN')} Bill ↓
+                Generate ₹{pioneerPlan.priceInr.toLocaleString('en-IN')} Bill ↓
               </button>
-              <p className="text-[11px] text-center text-slate-500">
-                Apply karein — humari team WhatsApp ({whatsappDisplay}) par contact karke payment
-                complete karwayegi
-              </p>
             </div>
           </div>
 
@@ -617,9 +575,9 @@ export default function ForOwnersView({
             <div className="space-y-3">
               <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
                 <p className="text-xs text-slate-700 leading-relaxed">
-                  <strong>First {foundingPartnerTotalSpots} spots open:</strong> Founding Partners
-                  pay ₹{foundingPlan.priceInr.toLocaleString('en-IN')} for Year 1 before Standard
-                  pricing applies.
+                  <strong>First {pioneerTotalSpots} spots open:</strong> Campus Pioneer hostels pay
+                  ₹{pioneerPlan.priceInr.toLocaleString('en-IN')} for Year 1 before Standard pricing
+                  applies.
                 </p>
               </div>
               <button
@@ -720,15 +678,15 @@ export default function ForOwnersView({
         >
           <div className="space-y-1.5">
             <span className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-              Apply Now • WhatsApp Team Verification ({whatsappDisplay})
+              Step 1: Details Fill
             </span>
             <h2 className="font-display text-2xl font-extrabold text-slate-900">
               Apply for Subscription or Free Listing
             </h2>
             <p className="text-xs sm:text-sm text-slate-600">
-              Submit your hostel details below. Humari team WhatsApp (
-              <strong>{whatsappDisplay}</strong>) par aapse contact karke payment verify karegi, aur
-              Admin Panel me payment proof upload hone ke baad Final Approval milega.
+              Process: <strong>Details Fill</strong> → <strong>Document Verification</strong> →{' '}
+              <strong>Document Review</strong> → <strong>Payment</strong> →{' '}
+              <strong>Payment Verification &amp; Authorisation</strong>.
             </p>
           </div>
 
@@ -793,46 +751,29 @@ export default function ForOwnersView({
                 </div>
               )}
 
-              <div className="bg-white border border-emerald-200 rounded-xl p-4 space-y-3 text-xs text-slate-700">
-                <div className="font-bold text-slate-900">Subscription &amp; Approval Tracker:</div>
-                <ol className="space-y-2">
-                  <li className="flex items-start gap-2.5">
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px] shrink-0 mt-0.5">
-                      DONE
-                    </span>
-                    <span>
-                      <strong>1. Application Submitted:</strong> Details &amp;{' '}
-                      <strong>{savedApplication.plan}</strong> subscription query recorded for Admin
-                      Panel review.
-                    </span>
+              <div className="bg-white border border-emerald-200 rounded-xl p-4 space-y-2.5 text-xs text-slate-700">
+                <div className="font-bold text-slate-900">Verification &amp; Authorisation Steps:</div>
+                <ol className="space-y-1.5 list-decimal pl-4">
+                  <li>
+                    <strong>Details Fill:</strong> Completed ({savedApplication.plan}).
                   </li>
-                  <li className="flex items-start gap-2.5">
-                    <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-[10px] shrink-0 mt-0.5">
-                      NEXT
-                    </span>
-                    <span>
-                      <strong>2. WhatsApp Team Contact ({whatsappDisplay}):</strong> Humari team
-                      WhatsApp par aapse details &amp; payment confirm karegi (aap niche diye button
-                      se turant WhatsApp message bhi bhej sakte hain).
-                    </span>
+                  <li>
+                    <strong>Document Verification:</strong> Upload Residence Certificate &amp; Gov
+                    ID PDF in Owner Portal.
                   </li>
-                  <li className="flex items-start gap-2.5">
-                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px] shrink-0 mt-0.5">
-                      PENDING
-                    </span>
-                    <span>
-                      <strong>3. Payment Proof Upload &amp; Final Approval:</strong> Payment accept
-                      hone ke baad Admin aapka payment proof upload karke Final Approval dega.
-                    </span>
+                  <li>
+                    <strong>Document Review:</strong> Compliance review of property &amp; KYC
+                    records.
                   </li>
-                  <li className="flex items-start gap-2.5">
-                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px] shrink-0 mt-0.5">
-                      PENDING
-                    </span>
-                    <span>
-                      <strong>4. Live Verified Listing:</strong> Hostel students ko verified status
-                      (aur paid plans me Priority Placement) ke sath dikhega.
-                    </span>
+                  <li>
+                    <strong>Payment:</strong>{' '}
+                    {savedBill?.totalPayableInr > 0
+                      ? `Plan fee ₹${savedBill.totalPayableInr.toLocaleString('en-IN')} via WhatsApp desk (${whatsappDisplay}).`
+                      : 'Free Listing (₹0).'}
+                  </li>
+                  <li>
+                    <strong>Payment Verification &amp; Authorisation:</strong> Listing authorised
+                    and published live upon verification.
                   </li>
                 </ol>
               </div>
@@ -853,7 +794,7 @@ export default function ForOwnersView({
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm"
                 >
                   <MessageCircle className="w-4 h-4" />
-                  <span>Confirm on WhatsApp ({whatsappDisplay})</span>
+                  <span>WhatsApp Desk ({whatsappDisplay})</span>
                 </a>
                 {onOpenOwnerPortal && (
                   <button
@@ -861,7 +802,7 @@ export default function ForOwnersView({
                     onClick={onOpenOwnerPortal}
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold transition shadow-sm"
                   >
-                    <span>Open Owner Portal (KYC &amp; Setup)</span>
+                    <span>Open Owner Portal (Upload Docs)</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 )}
@@ -1113,9 +1054,8 @@ export default function ForOwnersView({
                   <ArrowRight className="w-4 h-4" />
                 </button>
                 <p className="text-xs text-center text-slate-500">
-                  Abhi koi automatic payment nahi kat-egi — submit karte hi humari team{' '}
-                  <strong>WhatsApp ({whatsappDisplay})</strong> par aapse contact karegi aur
-                  Admin Panel me payment proof upload karke Final Approval degi.
+                  Next steps: Details Fill → Document Verification → Document Review → Payment →
+                  Payment Verification &amp; Authorisation.
                 </p>
               </div>
             </form>

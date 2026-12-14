@@ -80,9 +80,9 @@ function downloadPrintableBill({ bill, details, quoteRef }) {
         Phone/WhatsApp: ${escapeHtml(details.phone || 'Not provided')} • Beds: ${escapeHtml(details.totalSeats || '—')} Total
       </div>
       <div style="text-align:right;">
-        <strong>Payment Method:</strong><br/>
-        WhatsApp Verification (${escapeHtml(OWNER_OFFER_CONFIG.whatsappDisplay)})<br/>
-        Final Activation: Admin Payment Proof Approval<br/>
+        <strong>Payment &amp; Authorisation:</strong><br/>
+        WhatsApp Payment Desk (${escapeHtml(OWNER_OFFER_CONFIG.whatsappDisplay)})<br/>
+        Subject to Document &amp; Payment Verification<br/>
         Zero Per-Student Brokerage
       </div>
     </div>
@@ -100,8 +100,8 @@ function downloadPrintableBill({ bill, details, quoteRef }) {
           <td class="num">₹${bill.standardAnchorInr.toLocaleString('en-IN')}</td>
         </tr>
         ${
-          bill.foundingSavingsInr > 0
-            ? `<tr><td>Founding Partner Year-1 Offer Savings (First 50 owners)</td><td class="num">- ₹${bill.foundingSavingsInr.toLocaleString('en-IN')}</td></tr>`
+          bill.pioneerSavingsInr > 0
+            ? `<tr><td>Campus Pioneer Year-1 Launch Savings (First ${OWNER_OFFER_CONFIG.pioneerTotalSpots} hostels)</td><td class="num">- ₹${bill.pioneerSavingsInr.toLocaleString('en-IN')}</td></tr>`
             : ''
         }
         <tr>
@@ -126,8 +126,8 @@ function downloadPrintableBill({ bill, details, quoteRef }) {
     </div>
 
     <div class="note">
-      <strong>Renewal &amp; Approval Terms:</strong> ${escapeHtml(bill.renewalNote)}<br/>
-      After submitting your application, our team contacts you on WhatsApp (${escapeHtml(OWNER_OFFER_CONFIG.whatsappDisplay)}). Once payment is completed, Admin uploads your payment proof and grants Final Approval.
+      <strong>Onboarding &amp; Renewal Terms:</strong> ${escapeHtml(bill.renewalNote)}<br/>
+      Steps: (1) Details Fill → (2) Document Verification → (3) Document Review → (4) Payment → (5) Payment Verification &amp; Authorisation.
     </div>
   </div>
 </body>
@@ -145,7 +145,7 @@ function downloadPrintableBill({ bill, details, quoteRef }) {
 }
 
 export default function PaymentBillGenerator({
-  selectedPlan = 'Founding Partner',
+  selectedPlan = 'Campus Pioneer',
   onSelectPlan,
   prefillDetails = {},
   onApplyWithPlan,
@@ -391,21 +391,21 @@ export default function PaymentBillGenerator({
                 </div>
               </div>
               <div className="sm:text-right">
-                <div className="text-[10px] font-bold uppercase text-slate-400">
-                  Payment &amp; Approval Mode
+                <div className="text-[10px] font-bold uppercase text-slate-600">
+                  Payment &amp; Authorisation Mode
                 </div>
                 <div className="font-bold text-emerald-700 mt-0.5">
-                  WhatsApp Team Verification
+                  WhatsApp Payment Desk
                 </div>
                 <div className="text-slate-600">{OWNER_OFFER_CONFIG.whatsappDisplay}</div>
-                <div className="text-slate-500">Admin uploads proof &amp; grants Final Approval</div>
+                <div className="text-slate-600">Payment Verification &amp; Authorisation Required</div>
               </div>
             </div>
 
             {/* Line Items Table */}
             <div className="overflow-x-auto">
               <table className="w-full text-xs sm:text-sm">
-                <thead className="border-b border-slate-200 text-slate-500 text-[11px] uppercase">
+                <thead className="border-b border-slate-200 text-slate-600 text-[11px] uppercase">
                   <tr>
                     <th className="py-2 text-left font-bold">Bill Item</th>
                     <th className="py-2 text-right font-bold">Amount</th>
@@ -420,13 +420,13 @@ export default function PaymentBillGenerator({
                       ₹{bill.standardAnchorInr.toLocaleString('en-IN')}
                     </td>
                   </tr>
-                  {bill.foundingSavingsInr > 0 && (
+                  {bill.pioneerSavingsInr > 0 && (
                     <tr>
                       <td className="py-2.5 text-emerald-700 font-medium">
-                        Founding Partner Year-1 Offer Savings (First {OWNER_OFFER_CONFIG.foundingPartnerTotalSpots} owners)
+                        Campus Pioneer Year-1 Launch Savings (First {OWNER_OFFER_CONFIG.pioneerTotalSpots} hostels)
                       </td>
                       <td className="py-2.5 text-right font-bold text-emerald-700 tabular-nums">
-                        - ₹{bill.foundingSavingsInr.toLocaleString('en-IN')}
+                        - ₹{bill.pioneerSavingsInr.toLocaleString('en-IN')}
                       </td>
                     </tr>
                   )}

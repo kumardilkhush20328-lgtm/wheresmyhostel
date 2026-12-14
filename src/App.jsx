@@ -1,5 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { MessageSquarePlus } from 'lucide-react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
   checkCloudflareSyncHealth,
@@ -9,6 +8,7 @@ import {
   fetchSyncedState,
 } from './services/cloudflareSync';
 import {
+  clearAllCachesAndStorage,
   clearAllStoredState,
   loadStoredState,
   purgeLegacyStorage,
@@ -23,20 +23,21 @@ import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import CompareFloatingBar from './components/layout/CompareFloatingBar';
 
-import HostelDetailsModal from './components/hostels/HostelDetailsModal';
-import CompareModal from './components/hostels/CompareModal';
-import AuthModal from './components/modals/AuthModal';
-import FeedbackModal from './components/modals/FeedbackModal';
-import LegalModal from './components/modals/LegalModal';
-
 import HomeView from './views/HomeView';
-import ExploreView from './views/ExploreView';
-import ForOwnersView from './views/ForOwnersView';
-import StudentDashboardView from './views/StudentDashboardView';
-import OwnerDashboardView from './views/OwnerDashboardView';
-import AdminDashboardView from './views/AdminDashboardView';
 import { OWNER_PAGE_SEO } from './config/ownerOfferConfig';
 import { CONTACT_INFO } from './data/mockData';
+
+const ExploreView = lazy(() => import('./views/ExploreView'));
+const ForOwnersView = lazy(() => import('./views/ForOwnersView'));
+const StudentDashboardView = lazy(() => import('./views/StudentDashboardView'));
+const OwnerDashboardView = lazy(() => import('./views/OwnerDashboardView'));
+const AdminDashboardView = lazy(() => import('./views/AdminDashboardView'));
+
+const HostelDetailsModal = lazy(() => import('./components/hostels/HostelDetailsModal'));
+const CompareModal = lazy(() => import('./components/hostels/CompareModal'));
+const AuthModal = lazy(() => import('./components/modals/AuthModal'));
+const FeedbackModal = lazy(() => import('./components/modals/FeedbackModal'));
+const LegalModal = lazy(() => import('./components/modals/LegalModal'));
 
 const HASH_TO_VIEW = {
   '#/': 'home',
@@ -675,6 +676,40 @@ export default function App() {
     showToast('All local browser data deleted. Platform reset to a fresh empty state.');
   };
 
+  const handleLaunchReset = async ({ adminPasskey = '', includeOwners = true } = {}) => {
+    if (isCloudSync) {
+      await cloudAuth({
+        action: 'launch-reset',
+        adminEmail: currentUser?.email || CONTACT_INFO.email,
+        adminPasskey,
+        includeOwners,
+      });
+    }
+
+    await clearAllCachesAndStorage({ preserveCurrentUser: currentUser?.role === 'admin' });
+    setUsers((prev) =>
+      prev.filter((u) => u.role === 'admin' || (!includeOwners && u.role === 'owner'))
+    );
+    setHostels([]);
+    setEnquiries([]);
+    setReviews([]);
+    setFeedbacks([]);
+    setContactMessages([]);
+    setCompareIds([]);
+    handleResetFilters();
+    setAuditLogs([
+      {
+        id: `log-${Date.now()}`,
+        action: `Jan 1 Launch Reset executed — deleted all hostels, student details${includeOwners ? ', test owners' : ''} & browser caches.`,
+        admin: currentUser?.name || 'WheresMyHostel Admin',
+        timestamp: new Date().toLocaleString(),
+      },
+    ]);
+    showToast(
+      'Launch Reset complete! All hostels, student IDs, details & browser caches deleted.'
+    );
+  };
+
   const openAuthModal = (role = 'student', mode = 'login', contextMsg = '') => {
     setAuthInitialRole(role);
     setAuthInitialMode(mode);
@@ -723,13 +758,21 @@ export default function App() {
           setPendingHostelId(null);
           openAuthModal(role, 'login');
         }}
+        onOpenFeedback={() => setFeedbackModalOpen(true)}
         onLogout={handleLogout}
         quickQuery={quickQuery}
         onQuickSearch={setQuickQuery}
       />
 
       <main className="flex-1">
-        {activeView === 'home' && (
+        <Suspense
+          fallback={
+            <div className="max-w-7xl mx-auto px-4 py-16 text-center text-sm font-semibold text-slate-600">
+              Loading page...
+            </div>
+          }
+        >
+          {activeView === 'home' && (
           <HomeView
             approvedHostels={approvedHostels}
             reviews={reviews}
@@ -883,8 +926,10 @@ export default function App() {
             }}
             isCloudSync={isCloudSync}
             onClearAllLocalData={handleClearAllLocalData}
+            onLaunchReset={handleLaunchReset}
           />
         )}
+        </Suspense>
       </main>
 
       <CompareFloatingBar
@@ -893,16 +938,8 @@ export default function App() {
         onClear={() => setCompareIds([])}
       />
 
-      <button
-        type="button"
-        onClick={() => setFeedbackModalOpen(true)}
-        className="fixed bottom-4 right-4 z-40 flex items-center gap-2 px-4 py-3 rounded-full bg-slate-900 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm shadow-elevated transition transform hover:scale-105"
-      >
-        <MessageSquarePlus className="w-4 h-4" />
-        <span>Feedback</span>
-      </button>
-
-      {selectedHostel && (
+      <Suspense fallback={null}>
+        {selectedHostel && (
         <HostelDetailsModal
           hostel={selectedHostel}
           reviews={reviews.filter((r) => r.hostelId === selectedHostel.id)}
@@ -989,13 +1026,13 @@ export default function App() {
           }
         />
       )}
+      </Suspense>
 
       <Footer
         onNavigate={navigateTo}
         onOpenOwnerAuth={openOwnerSignup}
         onOpenFeedback={() => setFeedbackModalOpen(true)}
         onOpenLegal={() => setLegalModalOpen(true)}
-        isCloudSync={isCloudSync}
       />
     </div>
   );

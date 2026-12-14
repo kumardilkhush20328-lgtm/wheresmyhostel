@@ -11,19 +11,19 @@ export const SUBSCRIPTION_STATUSES = [
 ];
 
 /**
- * Resolve any plan identifier ('Founding Partner', 'Founding Partner (Paid)', 'Standard', etc.)
+ * Resolve any plan identifier ('Campus Pioneer', 'Campus Pioneer (Paid)', 'Founding Partner', 'Standard', etc.)
  * to a canonical entry from OWNER_PLANS.
  */
 export function resolveOwnerPlan(planInput) {
   const raw = String(planInput || '').toLowerCase();
-  if (raw.includes('founding')) {
-    return OWNER_PLANS.find((p) => p.id === 'Founding Partner') || OWNER_PLANS[1];
+  if (raw.includes('pioneer') || raw.includes('campus') || raw.includes('founding')) {
+    return OWNER_PLANS.find((p) => p.id === 'Campus Pioneer') || OWNER_PLANS[1];
   }
   if (raw.includes('standard') || raw.includes('5999') || raw.includes('5,999')) {
     return OWNER_PLANS.find((p) => p.id === 'Standard') || OWNER_PLANS[2];
   }
   if (raw.includes('paid')) {
-    return OWNER_PLANS.find((p) => p.id === 'Founding Partner') || OWNER_PLANS[1];
+    return OWNER_PLANS.find((p) => p.id === 'Campus Pioneer') || OWNER_PLANS[1];
   }
   return OWNER_PLANS.find((p) => p.id === 'Free Listing') || OWNER_PLANS[0];
 }
@@ -36,8 +36,8 @@ export function calculateSubscriptionBill(planInput) {
   const gstPercent = Number(OWNER_OFFER_CONFIG.gstPercent) || 0;
   const subtotalInr = Number(plan.priceInr) || 0;
   const standardAnchorInr = Number(plan.regularAnchorInr) || subtotalInr;
-  const foundingSavingsInr =
-    plan.id === 'Founding Partner' && standardAnchorInr > subtotalInr
+  const pioneerSavingsInr =
+    plan.id === 'Campus Pioneer' && standardAnchorInr > subtotalInr
       ? standardAnchorInr - subtotalInr
       : 0;
   const gstInr = Math.round((subtotalInr * gstPercent) / 100);
@@ -48,7 +48,7 @@ export function calculateSubscriptionBill(planInput) {
     planId: plan.id,
     portalPlanId: plan.portalId,
     standardAnchorInr,
-    foundingSavingsInr,
+    pioneerSavingsInr,
     subtotalInr,
     gstPercent,
     gstInr,
@@ -68,29 +68,29 @@ export function buildTeamWhatsAppUrl({
   hostelName = '',
   city = '',
   phone = '',
-  planName = 'Founding Partner',
+  planName = 'Campus Pioneer',
   totalPayableInr = 0,
 }) {
   const waNum = OWNER_OFFER_CONFIG.whatsappNumber || '916291798411';
   const lines = [
     'Hello WheresMyHostel Team,',
     applicationId
-      ? `I have submitted a hostel subscription application (${applicationId}).`
-      : 'I want to activate a hostel subscription on WheresMyHostel.com.',
+      ? `My hostel application reference is ${applicationId}.`
+      : 'I want to complete payment & authorisation for my hostel plan on WheresMyHostel.com.',
     ownerName ? `Owner: ${ownerName}` : '',
     hostelName ? `Hostel/PG: ${hostelName}` : '',
     city ? `City: ${city}` : '',
-    phone ? `My Phone/WhatsApp: ${phone}` : '',
+    phone ? `Phone/WhatsApp: ${phone}` : '',
     `Selected Plan: ${planName}`,
-    `Bill Payable Amount: ₹${Number(totalPayableInr || 0).toLocaleString('en-IN')}`,
-    'Please share WhatsApp verification and payment steps.',
+    `Total Payable Bill: ₹${Number(totalPayableInr || 0).toLocaleString('en-IN')}`,
+    'Kindly proceed with payment & authorisation.',
   ].filter(Boolean);
 
   return `https://wa.me/${waNum}?text=${encodeURIComponent(lines.join('\n'))}`;
 }
 
 /**
- * Build a direct WhatsApp link from Admin panel to an applicant's phone number.
+ * Build a direct WhatsApp link from verification console to an applicant's phone number.
  */
 export function buildApplicantWhatsAppUrl({
   applicantPhone = '',
@@ -105,10 +105,10 @@ export function buildApplicantWhatsAppUrl({
   const targetDigits = digits.length === 10 ? `91${digits}` : digits;
   const text = [
     `Hello ${ownerName || 'Hostel Owner'},`,
-    `This is the WheresMyHostel.com team regarding your ${planName || 'hostel'} listing application${applicationId ? ` (${applicationId})` : ''}${hostelName ? ` for ${hostelName}` : ''}.`,
+    `This is WheresMyHostel.com regarding your ${planName || 'hostel'} application${applicationId ? ` (${applicationId})` : ''}${hostelName ? ` for ${hostelName}` : ''}.`,
     totalPayableInr > 0
-      ? `Your itemized plan bill is ₹${Number(totalPayableInr).toLocaleString('en-IN')}. Please confirm your hostel details here on WhatsApp so we can proceed with payment verification and Final Approval.`
-      : 'Please confirm your hostel details here on WhatsApp so we can proceed with verification and Final Approval.',
+      ? `Your itemized plan bill is ₹${Number(totalPayableInr).toLocaleString('en-IN')}. Please confirm your details to proceed with payment verification & authorisation.`
+      : 'Please confirm your hostel details to proceed with verification & authorisation.',
   ].join('\n');
 
   return `https://wa.me/${targetDigits}?text=${encodeURIComponent(text)}`;
@@ -131,16 +131,14 @@ export function isSubscriptionQueryRecord(msg) {
 }
 
 /**
- * Serialize structured subscription + payment proof metadata into contact_messages.message
- * so it persists cleanly in Cloudflare D1 and localStorage without requiring SQL migrations.
+ * Serialize structured subscription metadata into contact_messages.message.
  */
 export function serializeSubscriptionPayload(meta) {
   return `${STRUCTURED_PREFIX}${JSON.stringify(meta)}`;
 }
 
 /**
- * Parse a contact_messages record into unified subscription query fields,
- * preserving backwards compatibility with earlier plain-text application rows.
+ * Parse a contact_messages record into unified subscription query fields.
  */
 export function parseSubscriptionRecord(msg) {
   const rawMessage = String(msg?.message || '');
@@ -149,7 +147,7 @@ export function parseSubscriptionRecord(msg) {
       ? 'Standard'
       : rawMessage.includes('Free')
       ? 'Free Listing'
-      : 'Founding Partner'
+      : 'Campus Pioneer'
   );
 
   if (rawMessage.startsWith(STRUCTURED_PREFIX)) {
@@ -169,11 +167,11 @@ export function parseSubscriptionRecord(msg) {
         nearestCollege: parsed.nearestCollege || '',
         totalSeats: Number(parsed.totalSeats) || 0,
         vacantSeats: Number(parsed.vacantSeats) || 0,
-        plan: parsed.plan || bill.planId,
+        plan: bill.plan.name,
         amountInr: parsed.amountInr ?? bill.subtotalInr,
         gstInr: parsed.gstInr ?? bill.gstInr,
         totalInr: parsed.totalInr ?? bill.totalPayableInr,
-        paymentMode: parsed.paymentMode || 'WhatsApp Team (+91 6291798411)',
+        paymentMode: parsed.paymentMode || `WhatsApp (${OWNER_OFFER_CONFIG.whatsappDisplay})`,
         utrNumber: parsed.utrNumber || '',
         paidAmount:
           parsed.paidAmount !== undefined && parsed.paidAmount !== ''
@@ -195,7 +193,6 @@ export function parseSubscriptionRecord(msg) {
     }
   }
 
-  // Legacy text format: "Owner Application [WMH-APP-123456] (Founding Partner) | Seats: 12/50 vacant | Phone: ..."
   const idMatch = rawMessage.match(/\[([^\]]+)\]/);
   const planMatch = rawMessage.match(/\(([^)]+)\)/);
   const phoneMatch = rawMessage.match(/Phone:\s*([^\s|]+(?:\s+[^\s|]+)?)/i);
@@ -223,7 +220,7 @@ export function parseSubscriptionRecord(msg) {
     amountInr: bill.subtotalInr,
     gstInr: bill.gstInr,
     totalInr: bill.totalPayableInr,
-    paymentMode: 'WhatsApp Team (+91 6291798411)',
+    paymentMode: `WhatsApp (${OWNER_OFFER_CONFIG.whatsappDisplay})`,
     utrNumber: '',
     paidAmount: String(bill.totalPayableInr),
     paymentDate: '',

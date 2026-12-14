@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldCheck, Mail, Phone, MapPin, Cloud } from 'lucide-react';
+import { ShieldCheck, Mail, Phone, MapPin } from 'lucide-react';
 import BrandLogo from '../../assets/illustrations/BrandLogo';
 import { CONTACT_INFO } from '../../data/mockData';
 
@@ -10,17 +10,16 @@ export default function Footer({
   onOpenOwnerAuth,
   onOpenFeedback,
   onOpenLegal,
-  isCloudSync,
 }) {
   return (
-    <footer className="bg-slate-50 border-t border-slate-200 mt-20 pt-14 pb-24 sm:pb-12">
+    <footer className="bg-slate-50 border-t border-slate-200 mt-20 pt-14 pb-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-10 pb-10 border-b border-slate-200">
           <div className="md:col-span-2 space-y-4">
             <BrandLogo />
             <p className="text-slate-600 text-sm max-w-md leading-relaxed">
               India’s student accommodation discovery platform connecting college students directly
-              with KYC-verified Hostel & PG owners. Zero brokerage, transparent room vs. mess
+              with KYC-verified Hostel &amp; PG owners. Zero brokerage, transparent room vs. mess
               options, and clear separate electricity billing.
             </p>
             <div className="flex flex-wrap items-center gap-2">
@@ -28,17 +27,13 @@ export default function Footer({
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
                 <span>Zero Brokerage • Direct Owner Connect</span>
               </div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-[11px] font-semibold text-slate-600">
-                <Cloud className={`w-3.5 h-3.5 ${isCloudSync ? 'text-emerald-600' : 'text-slate-400'}`} />
-                <span>{isCloudSync ? 'Cloudflare Live Sync' : 'Local Browser Mode'}</span>
-              </div>
             </div>
           </div>
 
           <div>
-            <h4 className="text-slate-900 font-bold text-xs uppercase tracking-wider mb-4">
+            <h3 className="text-slate-900 font-bold text-xs uppercase tracking-wider mb-4">
               Platform
-            </h4>
+            </h3>
             <ul className="space-y-2.5 text-sm text-slate-600">
               <li>
                 <button
@@ -55,7 +50,7 @@ export default function Footer({
                   onClick={() => onNavigate('for-owners')}
                   className="hover:text-emerald-700 transition font-semibold text-slate-700"
                 >
-                  For Owners (Pricing &amp; Guarantee)
+                  For Owners (Plans &amp; Pricing)
                 </button>
               </li>
               <li>
@@ -65,15 +60,6 @@ export default function Footer({
                   className="hover:text-emerald-700 transition"
                 >
                   Register Your Hostel / PG
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('admin-dashboard')}
-                  className="hover:text-emerald-700 transition"
-                >
-                  Admin Verification Portal
                 </button>
               </li>
               <li>
@@ -91,16 +77,16 @@ export default function Footer({
                   onClick={onOpenLegal}
                   className="hover:text-emerald-700 transition text-left"
                 >
-                  DPDP Privacy Notice & Grievance Officer
+                  DPDP Privacy Notice &amp; Grievance Officer
                 </button>
               </li>
             </ul>
           </div>
 
           <div>
-            <h4 className="text-slate-900 font-bold text-xs uppercase tracking-wider mb-4">
-              Contact & Helpdesk
-            </h4>
+            <h3 className="text-slate-900 font-bold text-xs uppercase tracking-wider mb-4">
+              Contact &amp; Helpdesk
+            </h3>
             <ul className="space-y-2.5 text-sm text-slate-600">
               <li>
                 <a
@@ -128,7 +114,7 @@ export default function Footer({
           </div>
         </div>
 
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-3">
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-600 gap-3">
           <p>© {CURRENT_YEAR} {CONTACT_INFO.domain}. Built for Indian Students.</p>
           <p>
             DPDP Grievance Officer: {CONTACT_INFO.email} • {CONTACT_INFO.phoneDisplay}
