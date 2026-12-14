@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import {
   assetUrl,
-  buildWhatsAppOwnerUrl,
+  buildStudentTeamContactUrl,
   buildWhatsAppParentShareUrl,
   computeHostelCosts,
   formatINR,
@@ -49,6 +49,7 @@ export default function HostelDetailsModal({
   const [visitType, setVisitType] = useState('In-Person Campus Visit');
   const [moveInDate, setMoveInDate] = useState('2026-12-20');
   const [enquiryMsg, setEnquiryMsg] = useState('');
+  const [studentFullName, setStudentFullName] = useState(currentUser?.name || '');
   const [studentPhone, setStudentPhone] = useState(currentUser?.phone || '');
   const [enquiryConsent, setEnquiryConsent] = useState(false);
   const [enquirySubmitted, setEnquirySubmitted] = useState(false);
@@ -82,8 +83,16 @@ export default function HostelDetailsModal({
       onRequireAuth();
       return;
     }
+    const resolvedStudentName = (studentFullName || currentUser.name || '').trim();
+    if (!resolvedStudentName) {
+      showToast('Please enter the student full name before submitting.', 'error');
+      return;
+    }
     if (!enquiryConsent) {
-      showToast('Please tick the DPDP consent box to share your enquiry with the owner.', 'error');
+      showToast(
+        'Please tick the DPDP consent box so WheresMyHostel team can assist your admission.',
+        'error'
+      );
       return;
     }
     onSubmitEnquiry({
@@ -91,7 +100,7 @@ export default function HostelDetailsModal({
       hostelName: hostel.name,
       ownerId: hostel.ownerId,
       studentId: currentUser.id,
-      studentName: currentUser.name,
+      studentName: resolvedStudentName,
       studentPhone: studentPhone || currentUser.phone || CONTACT_INFO.phoneDisplay,
       sharingPreference: sharingPref,
       visitType,
@@ -100,7 +109,7 @@ export default function HostelDetailsModal({
       dpdpConsentAt: new Date().toISOString(),
       message:
         enquiryMsg ||
-        `Interested in ${sharingPref} sharing (${visitType}) at ${hostel.name}.`,
+        `Student ${resolvedStudentName} interested in ${sharingPref} sharing (${visitType}) at ${hostel.name}.`,
     });
     setEnquirySubmitted(true);
   };
@@ -178,8 +187,8 @@ export default function HostelDetailsModal({
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                 Register for free in 20 seconds to inspect all rooms, exact address, Google Maps
-                location, move-in cost breakdown, owner contact &amp; seat availability for{' '}
-                <strong>{hostel.name}</strong>.
+                location, move-in cost breakdown, seat availability &amp; WheresMyHostel Team
+                assisted admission for <strong>{hostel.name}</strong>.
               </p>
             </div>
             <button
@@ -327,9 +336,9 @@ export default function HostelDetailsModal({
                     </span>
                   </div>
 
-                  <div className="flex justify-between text-emerald-700 font-semibold">
-                    <span>Platform & Brokerage Fee</span>
-                    <span>₹0 (Free)</span>
+                  <div className="flex justify-between text-amber-800 font-semibold">
+                    <span>Admission Assistance / Brokerage</span>
+                    <span className="tabular-nums">₹1,000 / student</span>
                   </div>
 
                   <div className="pt-2 border-t border-slate-100 flex justify-between items-center">
@@ -338,26 +347,35 @@ export default function HostelDetailsModal({
                       {formatINR(costs.moveInTotal)}
                     </span>
                   </div>
+                  <p className="text-[11px] text-slate-500 leading-snug">
+                    Browsing &amp; enquiries are free; ₹1,000 per-student admission assistance fee applies
+                    only upon confirmed admission via our team.
+                  </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 pt-1">
-                <a
-                  href={`tel:${hostel.phone}`}
-                  className="py-2.5 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-900 font-bold text-xs flex items-center justify-center gap-1.5 transition"
-                >
-                  <Phone className="w-4 h-4 text-emerald-600" />
-                  <span>Call Owner</span>
-                </a>
-                <a
-                  href={buildWhatsAppOwnerUrl(hostel)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 transition shadow-sm"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  <span>WhatsApp</span>
-                </a>
+              <div className="space-y-2 pt-1">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <a
+                    href={CONTACT_INFO.phoneHref}
+                    className="py-2.5 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-900 font-bold text-xs flex items-center justify-center gap-1.5 transition"
+                  >
+                    <Phone className="w-4 h-4 text-emerald-600" />
+                    <span>Call Team Desk</span>
+                  </a>
+                  <a
+                    href={buildStudentTeamContactUrl(hostel, studentFullName || currentUser?.name)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 transition shadow-sm"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    <span>WhatsApp Team</span>
+                  </a>
+                </div>
+                <p className="text-[11px] text-slate-600 leading-snug">
+                  Direct hostel contacts stay private. Send your name via WhatsApp ({CONTACT_INFO.phoneDisplay}) or submit the form below so our team can assist you.
+                </p>
               </div>
             </div>
           </div>
@@ -549,22 +567,43 @@ export default function HostelDetailsModal({
                 </div>
                 <div>
                   <h3 className="font-extrabold text-slate-900 text-sm">
-                    Request Seat / Book Visit
+                    Send Name &amp; Request Admission
                   </h3>
-                  <p className="text-[11px] text-slate-500">Direct to {hostel.ownerName}</p>
+                  <p className="text-[11px] text-slate-600">
+                    Team-assisted by WheresMyHostel ({CONTACT_INFO.phoneDisplay}) • ₹1,000/student on confirmed admission
+                  </p>
                 </div>
               </div>
 
               {enquirySubmitted ? (
                 <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-2">
                   <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
-                  <div className="text-sm font-bold text-slate-900">Request Sent!</div>
+                  <div className="text-sm font-bold text-slate-900">
+                    Name &amp; Request Sent to Team!
+                  </div>
                   <p className="text-xs text-slate-600">
-                    Track owner approval live in your <strong>My Requests</strong> portal.
+                    Our admission team will contact you via WhatsApp/Call ({CONTACT_INFO.phoneDisplay}) and update your <strong>My Requests</strong> portal.
                   </p>
                 </div>
               ) : (
                 <form onSubmit={handleEnquiryForm} className="space-y-3.5">
+                  <div>
+                    <label
+                      htmlFor="enquiry-student-name"
+                      className="text-[11px] text-slate-600 font-semibold"
+                    >
+                      Student Full Name * (Required per student)
+                    </label>
+                    <input
+                      id="enquiry-student-name"
+                      required
+                      type="text"
+                      value={studentFullName}
+                      onChange={(e) => setStudentFullName(e.target.value)}
+                      placeholder="Enter applicant student full name"
+                      className="mt-1 w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none"
+                    />
+                  </div>
                   <div>
                     <label className="text-[11px] text-slate-600 font-semibold block mb-1">
                       Visit Preference
@@ -632,13 +671,13 @@ export default function HostelDetailsModal({
 
                   <div>
                     <label className="text-[11px] text-slate-600 font-semibold">
-                      Message to Owner
+                      College, Course or Notes for Our Team
                     </label>
                     <textarea
                       rows={3}
                       value={enquiryMsg}
                       onChange={(e) => setEnquiryMsg(e.target.value)}
-                      placeholder="Mention your college name, course, or visit schedule..."
+                      placeholder="Mention your college name, course, or preferred visit schedule..."
                       className="mt-1 w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none"
                     />
                   </div>
@@ -652,8 +691,9 @@ export default function HostelDetailsModal({
                       className="mt-0.5 rounded border-slate-300 text-emerald-600"
                     />
                     <span>
-                      I freely consent (DPDP Act 2023) to share my name, phone, and visit message
-                      with <strong>{hostel.ownerName}</strong> solely for this hostel enquiry.
+                      I freely consent (DPDP Act 2023) to share my student name, phone, and hostel
+                      preference with the <strong>WheresMyHostel Admission Team</strong> (₹1,000 per
+                      confirmed student admission assistance) to coordinate my stay.
                     </span>
                   </label>
 
@@ -661,7 +701,7 @@ export default function HostelDetailsModal({
                     type="submit"
                     className="w-full py-3 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white font-extrabold text-xs shadow-sm transition"
                   >
-                    {currentUser ? 'Send Seat Request' : 'Sign In to Send Request'}
+                    {currentUser ? 'Send Name to Our Team' : 'Sign In to Send Name'}
                   </button>
                 </form>
               )}

@@ -83,7 +83,7 @@ function downloadPrintableBill({ bill, details, quoteRef }) {
         <strong>Payment &amp; Authorisation:</strong><br/>
         WhatsApp Payment Desk (${escapeHtml(OWNER_OFFER_CONFIG.whatsappDisplay)})<br/>
         Subject to Document &amp; Payment Verification<br/>
-        Zero Per-Student Brokerage
+        Student Admission Assistance: ₹${OWNER_OFFER_CONFIG.studentAdmissionFeeInr.toLocaleString('en-IN')} / Student (Paid by Student)
       </div>
     </div>
 
@@ -105,8 +105,8 @@ function downloadPrintableBill({ bill, details, quoteRef }) {
             : ''
         }
         <tr>
-          <td>Platform Per-Student Commission / Brokerage</td>
-          <td class="num">₹0 (0%)</td>
+          <td>Per-Student Admission Commission / Brokerage (Paid by Student on Confirmed Admission)</td>
+          <td class="num">₹${OWNER_OFFER_CONFIG.studentAdmissionFeeInr.toLocaleString('en-IN')} / student</td>
         </tr>
         <tr>
           <td>${escapeHtml(OWNER_OFFER_CONFIG.gstNote)}</td>
@@ -350,9 +350,11 @@ export default function PaymentBillGenerator({
           </div>
 
           <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-950 leading-relaxed">
-            <strong>Flat Hostel Pricing:</strong> Chahe aapke hostel me 10 beds hon ya 100 beds,
-            subscription fee same rehti hai aur har student admission par <strong>0% brokerage</strong>{' '}
-            hai.
+            <strong>Flat Hostel Plan + Team-Assisted Admissions:</strong> Chahe aapke hostel me 10
+            beds hon ya 100 beds, owner subscription fee same rehti hai. Direct contact hide rehta hai
+            aur confirmed admission par student{' '}
+            <strong>₹{OWNER_OFFER_CONFIG.studentAdmissionFeeInr.toLocaleString('en-IN')}/student</strong>{' '}
+            admission assistance pay karta hai.
           </div>
         </div>
 
@@ -432,10 +434,10 @@ export default function PaymentBillGenerator({
                   )}
                   <tr>
                     <td className="py-2.5 text-slate-600">
-                      Per-Student Admission Commission / Brokerage
+                      Per-Student Admission Commission / Brokerage (Paid by Student)
                     </td>
-                    <td className="py-2.5 text-right font-semibold text-emerald-700 tabular-nums">
-                      ₹0 (0%)
+                    <td className="py-2.5 text-right font-semibold text-amber-700 tabular-nums">
+                      ₹{OWNER_OFFER_CONFIG.studentAdmissionFeeInr.toLocaleString('en-IN')} / student
                     </td>
                   </tr>
                   <tr>

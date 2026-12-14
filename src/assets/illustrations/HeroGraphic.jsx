@@ -33,7 +33,7 @@ export default function HeroGraphic({ totalVerifiedCount }) {
           </div>
         </div>
 
-        {/* Floating Bottom-Right Live Seats & Zero Brokerage Card */}
+        {/* Floating Bottom-Right Live Seats & Team Assisted Card */}
         <div className="hidden sm:flex items-center gap-3 absolute -bottom-5 -right-3 bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-card">
           <div className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center">
             <Users className="w-4 h-4" />
@@ -47,7 +47,7 @@ export default function HeroGraphic({ totalVerifiedCount }) {
             </div>
             <div className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1 mt-0.5">
               <Sparkles className="w-3 h-3" />
-              <span>₹0 Brokerage • Direct Owner Chat</span>
+              <span>Team Assisted • ₹1,000/student on admission</span>
             </div>
           </div>
         </div>
@@ -61,7 +61,7 @@ export default function HeroGraphic({ totalVerifiedCount }) {
         </div>
         <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 shadow-soft">
           <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span className="text-xs font-bold text-slate-800">₹0 Brokerage</span>
+          <span className="text-xs font-bold text-slate-800">Team Assisted</span>
         </div>
       </div>
     </div>

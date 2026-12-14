@@ -25,6 +25,7 @@ export const OWNER_OFFER_CONFIG = {
   partnerAmountInr: 999,
   standardAmountInr: 5999,
   freeAmountInr: 0,
+  studentAdmissionFeeInr: 1000,
   gstPercent: 0,
   gstNote: 'GST (0% — Currently Not Charged)',
 };
@@ -32,7 +33,7 @@ export const OWNER_OFFER_CONFIG = {
 export const PAID_PLAN_INCLUSIONS = [
   'Verified badge (Govt ID + PAN verified)',
   'Live vacancy listing the owner can update themselves',
-  'Lead dashboard: profile views, student enquiries, student contact details',
+  'Team-assisted lead log: profile views & student seat requests routed by WheresMyHostel',
   'Analytics: views vs enquiries',
   'Priority placement in search results',
 ];
@@ -81,11 +82,12 @@ export const OWNER_PLANS = [
     highlighted: false,
     includes: [
       'Basic hostel listing in student search',
-      'Zero cost & zero brokerage',
+      'Zero annual listing fee (₹0)',
       'Live vacant seat updates via Owner Portal',
+      'Team-assisted student admissions (₹1,000 paid by student on admission)',
     ],
     excludes: [
-      'No lead dashboard (no enquiry & contact log)',
+      'No lead dashboard (no enquiry analytics log)',
       'No analytics (views vs enquiries)',
       'No priority placement in search results',
     ],
@@ -101,7 +103,7 @@ export const OWNER_PLANS = [
     priceLabel: `₹${OWNER_OFFER_CONFIG.partnerAmountInr.toLocaleString('en-IN')} / Year 1`,
     periodLabel: 'for the first year',
     subtitle: 'Includes everything in Standard at our Year-1 Partner PG / Hostel rate.',
-    renewalNote: `Standard price: ₹${OWNER_OFFER_CONFIG.standardAmountInr.toLocaleString('en-IN')}/year on Year 2+ renewal • First ${OWNER_OFFER_CONFIG.partnerTotalSpots} Partner PGs / Hostels only`,
+    renewalNote: `Standard price: ₹${OWNER_OFFER_CONFIG.standardAmountInr.toLocaleString('en-IN')}/year on Year 2+ renewal • First ${OWNER_OFFER_CONFIG.partnerTotalSpots} listings only • ₹1,000/student paid by student on admission`,
     isPaid: true,
     highlighted: true,
     includes: [...PAID_PLAN_INCLUSIONS],
@@ -117,7 +119,7 @@ export const OWNER_PLANS = [
     priceLabel: `₹${OWNER_OFFER_CONFIG.standardAmountInr.toLocaleString('en-IN')} / Year`,
     periodLabel: 'per year',
     subtitle: 'Regular annual plan — also the Year 2+ renewal rate for Partner PGs / Hostels.',
-    renewalNote: 'Manual annual renewal • Zero auto-debit, zero per-student brokerage',
+    renewalNote: 'Manual annual renewal • Zero auto-debit • ₹1,000/student paid by student on confirmed admission',
     isPaid: true,
     highlighted: false,
     includes: [...PAID_PLAN_INCLUSIONS],
@@ -139,12 +141,12 @@ export const OWNER_PORTAL_PLANS = OWNER_PLANS.map((plan) => ({
 }));
 
 export const OWNER_PAGE_SEO = {
-  title: 'For Hostel Owners — Zero Brokerage & Partner PGs / Hostels Plan | WheresMyHostel.com',
+  title: 'For Hostel Owners — Partner PGs / Hostels & Team-Assisted Admissions | WheresMyHostel.com',
   description:
-    'Fill empty student hostel and PG seats directly with zero brokerage. Compare Free, Partner PGs / Hostels (₹999 Year 1), and Standard (₹5,999/yr) plans and generate your itemized payment bill.',
-  ogTitle: 'For Hostel & PG Owners — Zero-Brokerage Student Enquiries | WheresMyHostel.com',
+    'Fill empty student hostel and PG seats with team-assisted admissions. Compare Free, Partner PGs / Hostels (₹999 Year 1), and Standard (₹5,999/yr) plans; ₹1,000 student admission assistance per confirmed seat.',
+  ogTitle: 'For Hostel & PG Owners — Team-Assisted Student Admissions | WheresMyHostel.com',
   ogDescription:
-    'Govt ID & PAN verified hostel listings, live vacancy control, views vs enquiries analytics, priority placement, and transparent annual billing.',
+    'Govt ID & PAN verified hostel listings, live vacancy control, views vs enquiries analytics, priority placement, and team-coordinated admissions.',
   ogUrl: 'https://wheresmyhostel.com/#/for-owners',
 };
 
@@ -153,15 +155,15 @@ export function getOwnerFaqs(contactInfo) {
   return [
     {
       q: 'I already get students through other ways',
-      a: 'Most hostel owners use word of mouth or local contacts during peak weeks—and still end up with empty beds later. WheresMyHostel runs alongside what you already do with zero commission per student, lets you show live vacant seats, and tracks exact profile views vs enquiries.',
+      a: 'Most hostel owners use word of mouth or local contacts during peak weeks—and still end up with empty beds later. WheresMyHostel runs alongside what you already do, pre-screens students through our team, lets you show live vacant seats, and tracks exact profile views vs enquiries.',
     },
     {
       q: 'What are the steps for listing & plan activation',
       a: `Activation follows 5 clear steps: (1) Details Fill, (2) Document Verification (Residence Certificate + Gov ID PDF), (3) Document Review, (4) Payment via our official WhatsApp desk (${whatsappDisplay}) for paid plans, and (5) Payment Verification & Authorisation.`,
     },
     {
-      q: 'What counts as a lead',
-      a: 'A "lead" means a real student enquiry submitted through WheresMyHostel whose student contact details reach you. Simply having someone view your hostel profile page does not count as a lead.',
+      q: 'How do student enquiries & ₹1,000 per-student admission assistance work',
+      a: `Students cannot view direct owner phone numbers. They send their name and hostel choice to WheresMyHostel (${whatsappDisplay}), our team verifies and assists them through visits, and students pay ₹${OWNER_OFFER_CONFIG.studentAdmissionFeeInr.toLocaleString('en-IN')} admission assistance fee per confirmed seat.`,
     },
     {
       q: 'What happens after the first year',

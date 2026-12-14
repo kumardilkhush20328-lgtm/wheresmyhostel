@@ -40,7 +40,7 @@ export default function LegalModal({ onClose, currentUser, onGoToDataRights }) {
               <li>
                 <strong>Students:</strong> Name, email, mobile number, optional college name, saved
                 favourites, and enquiry details — processed solely to authenticate your account and
-                connect you directly with verified hostel owners.
+                coordinate your hostel visits and seat admissions via WheresMyHostel’s team.
               </li>
               <li>
                 <strong>Hostel Owners / Managers:</strong> Name, email, phone/WhatsApp, property
@@ -89,7 +89,8 @@ export default function LegalModal({ onClose, currentUser, onGoToDataRights }) {
             <p>
               Accounts are intended for individuals aged 18+ (or students registering with parent/guardian
               involvement). {CONTACT_INFO.domain} performs <strong>zero behavioral monitoring</strong>{' '}
-              or third-party targeted advertising and charges <strong>₹0 brokerage</strong>.
+              or third-party targeted advertising, protects student/owner contact privacy, and applies a{' '}
+              <strong>₹1,000 per-student admission assistance fee</strong> only upon confirmed admission.
             </p>
           </div>
 

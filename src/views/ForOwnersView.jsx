@@ -42,9 +42,9 @@ const PROBLEM_POINTS = [
   },
   {
     icon: IndianRupee,
-    title: "Brokers take a month's rent and send poor leads",
+    title: 'Unverified walk-ins and irregular broker cuts',
     description:
-      'Agents ask for a full month of rent as commission and still bring casual enquiries who do not match your hostel rules, budget, or mess setup.',
+      'Local agents often demand arbitrary cuts and bring unscreened visitors who do not match your hostel rules, budget, or mess setup.',
   },
   {
     icon: BarChart3,
@@ -247,13 +247,14 @@ export default function ForOwnersView({
               id="owner-hero-heading"
               className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.12]"
             >
-              Fill Your Empty Hostel Seats With Direct Student Enquiries,{' '}
-              <span className="text-emerald-600">Zero Brokerage.</span>
+              Fill Your Empty Hostel Seats With Verified,{' '}
+              <span className="text-emerald-600">Team-Assisted Admissions.</span>
             </h1>
 
             <p className="text-slate-600 text-base sm:text-lg max-w-2xl leading-relaxed">
               Show parents and students a Govt ID &amp; PAN verified listing, update vacant beds in
-              real time, and get direct student enquiries—without paying brokers a month’s rent.
+              real time, and let our team screen &amp; route serious students—so you only meet
+              genuine admissions.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -276,7 +277,7 @@ export default function ForOwnersView({
             </div>
             <p className="text-xs sm:text-sm font-medium text-slate-600">
               First {partnerTotalSpots} Partner PGs / Hostels at ₹999 (Year 1) — transparent annual
-              billing, zero per-student brokerage.
+              plans with ₹1,000/student team admission assistance paid by the student upon confirmation.
             </p>
           </div>
 
@@ -403,7 +404,7 @@ export default function ForOwnersView({
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="max-w-2xl space-y-2">
             <span className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-              Transparent Owner Plans • 0% Commission
+              Transparent Owner Plans • Team-Assisted Admissions
             </span>
             <h2
               id="owner-pricing-heading"

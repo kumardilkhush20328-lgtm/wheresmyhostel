@@ -133,13 +133,13 @@ export default function HomeView({
 
               <h1 className="font-display text-3xl sm:text-5xl lg:text-[3.4rem] font-extrabold tracking-tight text-slate-900 leading-[1.1]">
                 Find Your Verified Hostel Near Campus,{' '}
-                <span className="text-emerald-600">Zero Brokerage.</span>
+                <span className="text-emerald-600">Team-Verified Stays.</span>
               </h1>
 
               <p className="text-slate-600 text-base sm:text-lg max-w-xl leading-relaxed">
-                Connect directly with KYC-verified hostel owners across India. Choose Room Only or
-                Room + Mess options, see separate electricity meter terms upfront, and check live
-                vacant beds.
+                Explore KYC-verified hostels across India with transparent room vs. mess options and
+                live vacant beds. Send your student name to our team for guided visits and confirmed
+                admission (₹1,000/student assistance fee).
               </p>
 
               {/* Quick Campus Hub Pills */}
@@ -519,8 +519,8 @@ export default function HomeView({
               },
               {
                 Graphic: ZeroBrokerageSvg,
-                title: 'Zero Brokerage & Clear Mess',
-                desc: 'Choose Room Only (no food), Room + Food included, or Optional Mess with separate room electricity details.',
+                title: '₹1,000/Student Assistance & Clear Mess',
+                desc: 'Free browsing for students with ₹1,000 admission assistance only on seat confirmation, plus transparent Room vs. Mess and electricity details.',
               },
               {
                 Graphic: LiveBedsSvg,
@@ -529,8 +529,8 @@ export default function HomeView({
               },
               {
                 Graphic: DirectConnectSvg,
-                title: 'Direct Owner Call & Video Tour',
-                desc: 'Contact verified owners directly or book an in-person campus visit or live video tour.',
+                title: 'Team-Assisted Visits & Video Tour',
+                desc: 'Send your student name to WheresMyHostel (+91 6291798411) and our team will coordinate visits and admission for you.',
               },
             ].map((item) => (
               <div

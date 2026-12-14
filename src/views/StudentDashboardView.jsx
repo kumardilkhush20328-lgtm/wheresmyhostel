@@ -26,7 +26,7 @@ export default function StudentDashboardView({
         <EmptyState
           icon={Heart}
           title="Student Requests & Favourites"
-          description="Sign in as a Student to view your saved hostels and track owner replies on your seat requests."
+          description="Sign in as a Student to view your saved hostels and track WheresMyHostel Team updates on your seat requests."
           actionLabel="Student Login / Sign Up"
           onAction={onOpenAuth}
         />
@@ -67,8 +67,8 @@ export default function StudentDashboardView({
         </h2>
         {myEnquiries.length === 0 ? (
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-8 text-center text-xs sm:text-sm text-slate-500">
-            You haven’t sent any hostel enquiries yet. Explore verified hostels and click “Inspect
-            & Book”.
+            You haven’t sent any student name / seat requests yet. Explore verified hostels and
+            send your name via “View Rooms &amp; Details” so our team can assist you.
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -108,7 +108,7 @@ export default function StudentDashboardView({
                 </p>
                 {enq.ownerReply && (
                   <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
-                    <strong>Owner Reply:</strong> {enq.ownerReply}
+                    <strong>Team / Hostel Update:</strong> {enq.ownerReply}
                   </div>
                 )}
               </div>

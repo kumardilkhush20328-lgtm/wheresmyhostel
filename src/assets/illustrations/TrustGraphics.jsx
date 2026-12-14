@@ -28,8 +28,8 @@ export function ZeroBrokerageSvg() {
     <svg viewBox="0 0 120 84" className="w-full h-20" fill="none" aria-hidden="true">
       <rect x="14" y="12" width="92" height="60" rx="12" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.5" />
       <circle cx="42" cy="42" r="18" fill="#ECFDF5" stroke="#10B981" strokeWidth="1.8" />
-      <text x="42" y="47" textAnchor="middle" fill="#059669" fontSize="15" fontWeight="800" fontFamily="sans-serif">
-        ₹0
+      <text x="42" y="46" textAnchor="middle" fill="#059669" fontSize="11.5" fontWeight="800" fontFamily="sans-serif">
+        ₹1K
       </text>
       <rect x="68" y="29" width="28" height="6" rx="3" fill="#0F172A" fillOpacity="0.85" />
       <rect x="68" y="40" width="22" height="4.5" rx="2.25" fill="#64748B" />

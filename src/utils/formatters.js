@@ -111,16 +111,24 @@ export function computeHostelCosts(hostel, includeOptionalMess = true) {
 }
 
 /**
- * Build pre-filled WhatsApp enquiry link directly to the verified hostel owner.
+ * Build pre-filled WhatsApp enquiry link directly to the WheresMyHostel Admission Team.
+ * Direct hostel owner phone numbers are intentionally withheld so every student admission
+ * is coordinated by WheresMyHostel's support team.
  */
-export function buildWhatsAppOwnerUrl(hostel) {
-  const phone = String(hostel.whatsapp || hostel.phone || CONTACT_INFO.whatsappNumber).replace(
-    /\D/g,
-    ''
-  );
-  const message = `Hello ${hostel.ownerName}, I found "${hostel.name}" on ${CONTACT_INFO.domain} and would like to enquire about vacant seats (${hostel.availableSeats} currently listed).`;
-  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+export function buildStudentTeamContactUrl(hostel, studentName = '') {
+  const teamNum = String(CONTACT_INFO.whatsappNumber || '916291798411').replace(/\D/g, '');
+  const lines = [
+    'Hello WheresMyHostel Admission Team,',
+    studentName ? `Student Name: ${studentName}` : 'Student Name: [Write Your Full Name]',
+    `Interested Property: ${hostel?.name || 'Verified Hostel'} (${hostel?.type || 'Student Housing'})`,
+    `Location: ${hostel?.city || ''}${hostel?.pincode ? ` - ${hostel.pincode}` : ''}, ${hostel?.state || ''}`,
+    `Currently Vacant: ${hostel?.availableSeats ?? '—'} beds`,
+    'Please assist me with visit scheduling and seat admission (₹1,000 admission assistance fee on confirmation).',
+  ];
+  return `https://wa.me/${teamNum}?text=${encodeURIComponent(lines.join('\n'))}`;
 }
+
+export const buildWhatsAppOwnerUrl = buildStudentTeamContactUrl;
 
 /**
  * Build WhatsApp share link so students can quickly share a verified listing with parents.
@@ -134,8 +142,9 @@ export function buildWhatsAppParentShareUrl(hostel) {
     `Room Rent: ${formatINR(costs.monthlyRent)}/mo`,
     `Mess / Food: ${getMessSummary(hostel)}`,
     `Electricity Bill: ${costs.electricityLabel}`,
-    `Refundable Deposit: ${formatINR(costs.deposit)} | Zero Brokerage`,
+    `Refundable Deposit: ${formatINR(costs.deposit)} | Team Admission Assistance: ₹1,000/student`,
     `Vacant Seats: ${hostel.availableSeats}/${hostel.totalSeats}`,
+    `Admission Support Desk: ${CONTACT_INFO.phoneDisplay}`,
   ].join('\n');
 
   return `https://wa.me/?text=${encodeURIComponent(text)}`;

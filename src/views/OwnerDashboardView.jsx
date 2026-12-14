@@ -757,7 +757,7 @@ export default function OwnerDashboardView({
             <EmptyState
               icon={Building2}
               title="No Hostels or PGs Listed Yet"
-              description="Add your hostel details, transparent mess plan, electricity terms, and vacant seats to connect directly with students."
+              description="Add your hostel details, transparent mess plan, electricity terms, and vacant seats so WheresMyHostel's team can assist verified student admissions."
               actionLabel="+ Add Your First Hostel / PG"
               onAction={() => setTab('add-hostel')}
             />
@@ -1861,8 +1861,8 @@ export default function OwnerDashboardView({
                 <div className="space-y-2 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-bold text-slate-900 text-sm">{enq.studentName}</span>
-                    <span className="text-xs text-emerald-700 font-semibold">
-                      ({enq.studentPhone})
+                    <span className="text-xs text-slate-600 font-semibold">
+                      (Coordinated via WheresMyHostel Team)
                     </span>
                     <span
                       className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
@@ -1894,7 +1894,7 @@ export default function OwnerDashboardView({
                     onChange={(e) =>
                       setCustomReplies({ ...customReplies, [enq.id]: e.target.value })
                     }
-                    placeholder="Optional message to student (e.g. visit timing or floor info)..."
+                    placeholder="Optional note for WheresMyHostel Team & student (e.g. visit timing or floor info)..."
                     className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-xs text-slate-900 focus:outline-none"
                   />
                 </div>
@@ -1906,7 +1906,7 @@ export default function OwnerDashboardView({
                       handleEnquiryAction(
                         enq.id,
                         'Approved',
-                        'Seat available! Please call or visit to confirm.'
+                        'Seat available! Our WheresMyHostel Team will contact you to confirm visit & admission.'
                       )
                     }
                     className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition"

@@ -13,7 +13,7 @@ export async function onRequestGet({ request, env }) {
     const hostelsRes = await env.DB.prepare('SELECT * FROM hostels ORDER BY created_at DESC').all();
     const reviewsRes = await env.DB.prepare('SELECT * FROM reviews ORDER BY date DESC').all();
 
-    const hostels = (hostelsRes.results || []).map(mapHostelRow);
+    const rawHostels = (hostelsRes.results || []).map(mapHostelRow);
     const reviews = (reviewsRes.results || []).map((r) => ({
       id: r.id,
       hostelId: r.hostel_id,
@@ -39,7 +39,7 @@ export async function onRequestGet({ request, env }) {
 
       return jsonResponse({
         ok: true,
-        hostels,
+        hostels: rawHostels,
         reviews,
         users: (usersRes.results || []).map(mapUserRow),
         enquiries: (enqRes.results || []).map((e) => ({
@@ -91,23 +91,40 @@ export async function onRequestGet({ request, env }) {
       )
         .bind(userId, userId)
         .all();
-      userEnquiries = (enqRes.results || []).map((e) => ({
-        id: e.id,
-        hostelId: e.hostel_id,
-        hostelName: e.hostel_name,
-        ownerId: e.owner_id,
-        studentId: e.student_id,
-        studentName: e.student_name,
-        studentPhone: e.student_phone,
-        sharingPreference: e.sharing_preference,
-        visitType: e.visit_type,
-        moveInDate: e.move_in_date,
-        message: e.message,
-        status: e.status,
-        ownerReply: e.owner_reply,
-        createdAt: e.created_at,
-      }));
+      userEnquiries = (enqRes.results || []).map((e) => {
+        const isStudentSelf = e.student_id === userId;
+        return {
+          id: e.id,
+          hostelId: e.hostel_id,
+          hostelName: e.hostel_name,
+          ownerId: e.owner_id,
+          studentId: e.student_id,
+          studentName: e.student_name,
+          // Keep student phone private from owners — Admin Team coordinates directly
+          studentPhone: isStudentSelf ? e.student_phone : 'Via WheresMyHostel Team',
+          sharingPreference: e.sharing_preference,
+          visitType: e.visit_type,
+          moveInDate: e.move_in_date,
+          message: e.message,
+          status: e.status,
+          ownerReply: e.owner_reply,
+          createdAt: e.created_at,
+        };
+      });
     }
+
+    // Never expose direct hostel owner phone/WhatsApp/email to public or student requests
+    const hostels = rawHostels.map((h) => {
+      const isOwnProperty = Boolean(userId && h.ownerId === userId);
+      if (isOwnProperty) return h;
+      return {
+        ...h,
+        ownerName: 'WheresMyHostel Assisted Partner',
+        phone: '',
+        whatsapp: '',
+        email: '',
+      };
+    });
 
     return jsonResponse({
       ok: true,

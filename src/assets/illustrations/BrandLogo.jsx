@@ -41,7 +41,7 @@ export default function BrandLogo({ size = 'md', showTagline = true, dark = fals
               dark ? 'text-slate-300' : 'text-slate-600'
             }`}
           >
-            Verified Hostels • 0% Brokerage
+            Verified Hostels • Team Assisted
           </div>
         )}
       </div>

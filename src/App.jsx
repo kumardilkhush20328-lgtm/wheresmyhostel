@@ -64,10 +64,10 @@ const VIEW_TO_HASH = {
 const DEFAULT_SEO = {
   title: 'WheresMyHostel.com — Verified Student Hostels & PGs Across India',
   description:
-    'Find document-verified student hostels and PGs near your college in India. Live vacant seat tracking, transparent rent and mess breakdown, and 0% brokerage at wheresmyhostel.com.',
+    'Find document-verified student hostels and PGs near your college in India. Live vacant seat tracking, transparent rent and mess breakdown, and team-assisted admissions at wheresmyhostel.com.',
   ogTitle: 'WheresMyHostel.com — Find Your Hostel, Find Your Home',
   ogDescription:
-    'Zero brokerage student hostel & PG discovery platform with Govt ID & PAN verified owners across India.',
+    'Team-assisted verified student hostel & PG discovery platform with Govt ID & PAN checked properties across India.',
   ogUrl: 'https://wheresmyhostel.com',
 };
 
@@ -804,9 +804,9 @@ export default function App() {
       openAuthModal(
         'student',
         'signup',
-        `Free Student Registration: Create an account to view full room details, exact address, owner contact & booking options for "${target?.name || 'this hostel'}".`
+        `Free Student Registration: Create an account to view full room details, exact address & send your name for team-assisted admission at "${target?.name || 'this hostel'}".`
       );
-      showToast('Please register free to view full room & owner details.', 'info');
+      showToast('Please register free to view full room & team admission details.', 'info');
       return;
     }
     setSelectedHostelId(hostelId);
