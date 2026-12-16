@@ -42,7 +42,6 @@ export default function ExploreView({
   compareIds,
   onToggleCompare,
   onResetFilters,
-  onOpenOwnerSignup,
 }) {
   const activeFilterChips = [
     searchState && { label: `State: ${searchState}`, clear: () => setSearchState('') },
@@ -242,11 +241,11 @@ export default function ExploreView({
               }
               description={
                 allApprovedCount === 0
-                  ? 'Owners can register, submit their Residence Certificate (Photo + PDF) and 1 Government ID PDF, and get approved in the Admin Portal.'
-                  : 'Try increasing your monthly budget slider or resetting city/mess/facility filters to view all verified hostels.'
+                  ? 'New document-verified student hostels and PGs are being onboarded near major colleges across India. Check back soon or contact our student support desk.'
+                  : 'Try increasing your monthly budget slider or resetting college/city/mess/facility filters to view all verified hostels.'
               }
-              actionLabel={allApprovedCount === 0 ? 'List Your Hostel Free' : 'Reset All Filters'}
-              onAction={allApprovedCount === 0 ? onOpenOwnerSignup : onResetFilters}
+              actionLabel="Reset All Filters"
+              onAction={onResetFilters}
             />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

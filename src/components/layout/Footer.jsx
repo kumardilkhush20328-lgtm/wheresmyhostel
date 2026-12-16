@@ -33,35 +33,20 @@ export default function Footer({
 
           <div>
             <h3 className="text-slate-900 font-bold text-xs uppercase tracking-wider mb-4">
-              Platform
+              Explore &amp; Partners
             </h3>
             <ul className="space-y-2.5 text-sm text-slate-600">
               <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('explore')}
-                  className="hover:text-emerald-700 transition"
+                <a
+                  href="/explore"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('explore');
+                  }}
+                  className="hover:text-emerald-700 transition inline-block"
                 >
-                  Explore Verified Hostels
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('for-owners')}
-                  className="hover:text-emerald-700 transition font-semibold text-slate-700"
-                >
-                  For Owners (Plans &amp; Pricing)
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={onOpenOwnerAuth}
-                  className="hover:text-emerald-700 transition"
-                >
-                  Register Your Hostel / PG
-                </button>
+                  Search PGs by College Name
+                </a>
               </li>
               <li>
                 <button
@@ -80,6 +65,30 @@ export default function Footer({
                 >
                   DPDP Privacy Notice &amp; Grievance Officer
                 </button>
+              </li>
+              <li className="pt-2 border-t border-slate-200">
+                <a
+                  href="/for-owners"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('for-owners');
+                  }}
+                  className="hover:text-emerald-700 transition font-bold text-slate-800 inline-block"
+                >
+                  For Hostel Owners (Separate Owner Platform →)
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/owner"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onOpenOwnerAuth();
+                  }}
+                  className="hover:text-emerald-700 transition text-xs font-semibold text-emerald-700 inline-block"
+                >
+                  Hostel Owner Portal Login
+                </a>
               </li>
             </ul>
           </div>

@@ -151,7 +151,7 @@ export const OWNER_PAGE_SEO = {
   ogTitle: 'For Hostel & PG Owners — 0% Commission Subscription & Free Listing | WheresMyHostel.com',
   ogDescription:
     'Govt ID & PAN verified hostel listings. Students never pay any fee; owners choose 0% commission annual subscriptions or ₹1,000/admission Free Listing.',
-  ogUrl: 'https://wheresmyhostel.com/#/for-owners',
+  ogUrl: 'https://wheresmyhostel.com/for-owners',
 };
 
 export function getOwnerFaqs(contactInfo) {
@@ -174,8 +174,8 @@ export function getOwnerFaqs(contactInfo) {
       a: 'There are no surprise charges or auto-debits. Partner PGs / Hostels pay ₹999 for the first year. From Year 2 onward, renewal is at our regular Standard plan rate of ₹5,999 per year—and only if you choose to continue.',
     },
     {
-      q: 'What is included in the Payment Bill Generator',
-      a: 'Before paying anything, the Payment Bill Generator shows your selected plan rate, Partner PGs / Hostels Year-1 savings (if applicable), GST (currently ₹0), total payable bill, renewal terms, and the complete list of included features.',
+      q: 'How do I get my official plan bill & payment confirmation',
+      a: `Once you submit your application, our Admin team verifies your hostel details and KYC documents, generates your itemized payment bill from the Admin Portal, and shares it directly on WhatsApp (${whatsappDisplay}) prior to payment verification & authorisation.`,
     },
   ];
 }

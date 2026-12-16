@@ -12,6 +12,7 @@ import {
 import { OWNER_OFFER_CONFIG, OWNER_PLANS } from '../../config/ownerOfferConfig';
 import { CONTACT_INFO } from '../../data/mockData';
 import {
+  buildApplicantWhatsAppUrl,
   buildTeamWhatsAppUrl,
   calculateSubscriptionBill,
 } from '../../utils/subscriptionHelpers';
@@ -158,6 +159,7 @@ export default function PaymentBillGenerator({
   prefillDetails = {},
   onApplyWithPlan,
   compact = false,
+  adminMode = false,
   showToast,
 }) {
   const [ownerName, setOwnerName] = useState(prefillDetails.ownerName || '');
@@ -188,14 +190,25 @@ export default function PaymentBillGenerator({
     phone: phone || prefillDetails.phone || '',
   };
 
-  const whatsappUrl = buildTeamWhatsAppUrl({
-    ownerName: effectiveDetails.ownerName,
-    hostelName: effectiveDetails.hostelName,
-    city: effectiveDetails.city,
-    phone: effectiveDetails.phone,
-    planName: bill.plan.name,
-    totalPayableInr: bill.totalPayableInr,
-  });
+  const ownerDigits = String(effectiveDetails.phone || '').replace(/\D/g, '');
+  const whatsappUrl =
+    adminMode && ownerDigits.length >= 10
+      ? buildApplicantWhatsAppUrl({
+          applicantPhone: effectiveDetails.phone,
+          ownerName: effectiveDetails.ownerName,
+          hostelName: effectiveDetails.hostelName,
+          applicationId: quoteRef,
+          planName: bill.plan.name,
+          totalPayableInr: bill.totalPayableInr,
+        })
+      : buildTeamWhatsAppUrl({
+          ownerName: effectiveDetails.ownerName,
+          hostelName: effectiveDetails.hostelName,
+          city: effectiveDetails.city,
+          phone: effectiveDetails.phone,
+          planName: bill.plan.name,
+          totalPayableInr: bill.totalPayableInr,
+        });
 
   const handleDownload = () => {
     downloadPrintableBill({ bill, details: effectiveDetails, quoteRef });
@@ -518,7 +531,11 @@ export default function PaymentBillGenerator({
                 className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-sm"
               >
                 <MessageCircle className="w-3.5 h-3.5" />
-                <span>Send Bill on WhatsApp</span>
+                <span>
+                  {adminMode && ownerDigits.length >= 10
+                    ? 'Send Bill to Owner on WhatsApp'
+                    : 'Send Bill on WhatsApp'}
+                </span>
               </a>
               <button
                 type="button"

@@ -26,7 +26,7 @@ export default function AuthModal({
   isCloudSync,
   onOpenLegal,
 }) {
-  const [role, setRole] = useState(initialRole || 'student');
+  const [role] = useState(initialRole || 'student');
   const [mode, setMode] = useState(initialRole === 'admin' ? 'login' : initialMode || 'login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -36,17 +36,6 @@ export default function AuthModal({
   const [showPassword, setShowPassword] = useState(false);
   const [dpdpConsent, setDpdpConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-
-  const handleRoleSwitch = (nextRole) => {
-    setRole(nextRole);
-    setDpdpConsent(false);
-    setShowPassword(false);
-    if (nextRole === 'admin') {
-      setMode('login');
-      setEmail('');
-      setPassword('');
-    }
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -229,11 +218,17 @@ export default function AuthModal({
             <h3 className="font-display text-lg font-extrabold text-slate-900">
               {role === 'admin'
                 ? 'Admin Portal Authentication'
+                : role === 'owner'
+                ? mode === 'login'
+                  ? 'Hostel Owner Sign In'
+                  : mode === 'signup'
+                  ? 'Create Owner Account'
+                  : 'Owner Account Recovery'
                 : mode === 'login'
-                ? 'Sign In to WheresMyHostel'
+                ? 'Student Sign In to WheresMyHostel'
                 : mode === 'signup'
-                ? 'Create Account'
-                : 'Account Recovery'}
+                ? 'Create Free Student Account'
+                : 'Student Account Recovery'}
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">{CONTACT_INFO.domain}</p>
           </div>
@@ -246,51 +241,32 @@ export default function AuthModal({
           </button>
         </div>
 
-        {initialRole !== 'admin' && (
-          <div className="space-y-2">
-            <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
-              {[
-                { id: 'student', label: 'Student' },
-                { id: 'owner', label: 'Hostel Owner' },
-              ].map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  onClick={() => handleRoleSwitch(r.id)}
-                  className={`py-2 rounded-xl text-xs font-bold transition ${
-                    role === r.id
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {r.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-2 gap-1.5 bg-emerald-50/70 border border-emerald-200/80 p-1 rounded-2xl">
-              {[
-                { id: 'login', label: 'Sign In' },
-                { id: 'signup', label: 'Create Free Account' },
-              ].map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => {
-                    setMode(m.id);
-                    setDpdpConsent(false);
-                    setShowPassword(false);
-                  }}
-                  className={`py-1.5 rounded-xl text-xs font-bold transition ${
-                    mode === m.id
-                      ? 'bg-emerald-700 text-white shadow-sm'
-                      : 'text-emerald-900 hover:bg-white/70'
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
+        {role !== 'admin' && (
+          <div className="grid grid-cols-2 gap-1.5 bg-emerald-50/70 border border-emerald-200/80 p-1 rounded-2xl">
+            {[
+              { id: 'login', label: 'Sign In' },
+              {
+                id: 'signup',
+                label: role === 'owner' ? 'Register Property' : 'Create Free Account',
+              },
+            ].map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => {
+                  setMode(m.id);
+                  setDpdpConsent(false);
+                  setShowPassword(false);
+                }}
+                className={`py-2 rounded-xl text-xs font-bold transition ${
+                  mode === m.id
+                    ? 'bg-emerald-700 text-white shadow-sm'
+                    : 'text-emerald-900 hover:bg-white/70'
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
           </div>
         )}
 

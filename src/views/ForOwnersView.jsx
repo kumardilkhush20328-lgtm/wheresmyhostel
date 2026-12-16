@@ -11,7 +11,6 @@ import {
   Mail,
   MessageCircle,
   Phone,
-  ReceiptText,
   ShieldCheck,
   Sparkles,
   X,
@@ -24,7 +23,6 @@ import {
   getOwnerFaqs,
 } from '../config/ownerOfferConfig';
 import { CONTACT_INFO } from '../data/mockData';
-import PaymentBillGenerator from '../components/owners/PaymentBillGenerator';
 import { sanitizeNumericInput } from '../utils/formatters';
 import { loadStoredState, saveStoredState } from '../utils/storage';
 import {
@@ -266,14 +264,12 @@ export default function ForOwnersView({
                 <span>Join Partner PGs / Hostels</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
-              <button
-                type="button"
-                onClick={() => selectPlanAndScroll(form.plan, 'owner-bill-generator')}
+              <a
+                href="#owner-pricing"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-sm shadow-sm transition"
               >
-                <ReceiptText className="w-4 h-4 text-emerald-600" />
-                <span>Open Payment Bill Generator</span>
-              </button>
+                <span>Compare Plans</span>
+              </a>
             </div>
             <p className="text-xs sm:text-sm font-medium text-slate-600">
               First {partnerTotalSpots} Partner PGs / Hostels at ₹999 (Year 1) — pure subscription
@@ -469,13 +465,6 @@ export default function ForOwnersView({
               >
                 Choose {freePlan.name}
               </button>
-              <button
-                type="button"
-                onClick={() => selectPlanAndScroll(freePlan.id, 'owner-bill-generator')}
-                className="w-full py-2 text-xs font-bold text-emerald-700 hover:underline"
-              >
-                View ₹0 Bill Breakdown ↓
-              </button>
             </div>
           </div>
 
@@ -534,13 +523,6 @@ export default function ForOwnersView({
                 <span>Join Partner PGs / Hostels</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
-              <button
-                type="button"
-                onClick={() => selectPlanAndScroll(partnerPlan.id, 'owner-bill-generator')}
-                className="w-full py-1.5 text-xs font-bold text-emerald-700 hover:underline"
-              >
-                Generate ₹{partnerPlan.priceInr.toLocaleString('en-IN')} Bill ↓
-              </button>
             </div>
           </div>
 
@@ -588,46 +570,12 @@ export default function ForOwnersView({
               >
                 Choose {standardPlan.name} Plan
               </button>
-              <button
-                type="button"
-                onClick={() => selectPlanAndScroll(standardPlan.id, 'owner-bill-generator')}
-                className="w-full py-1.5 text-xs font-bold text-emerald-700 hover:underline"
-              >
-                Generate ₹{standardPlan.priceInr.toLocaleString('en-IN')} Bill ↓
-              </button>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 5. PAYMENT BILL GENERATOR SECTION */}
-      <section
-        id="owner-bill-generator"
-        aria-labelledby="owner-bill-heading"
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-20"
-      >
-        <PaymentBillGenerator
-          selectedPlan={form.plan}
-          onSelectPlan={(planId) => setForm((prev) => ({ ...prev, plan: planId }))}
-          prefillDetails={form}
-          onApplyWithPlan={(planId, details) => {
-            setForm((prev) => ({
-              ...prev,
-              plan: planId,
-              ownerName: details.ownerName || prev.ownerName,
-              hostelName: details.hostelName || prev.hostelName,
-              city: details.city || prev.city,
-              nearestCollege: details.nearestCollege || prev.nearestCollege,
-              totalSeats: details.totalSeats || prev.totalSeats,
-              phone: details.phone || prev.phone,
-            }));
-            selectPlanAndScroll(planId);
-          }}
-          showToast={showToast}
-        />
-      </section>
-
-      {/* 6. FAQ + 7. APPLICATION FORM */}
+      {/* 5. FAQ + 6. APPLICATION FORM */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         {/* FAQ Column */}
         <div className="lg:col-span-5 space-y-5">
@@ -740,14 +688,17 @@ export default function ForOwnersView({
                 <div className="bg-white border border-emerald-200 rounded-xl p-4 space-y-2 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
                     <span className="font-bold text-slate-900">
-                      Payable Bill Summary ({savedBill.plan.name})
+                      Selected Plan ({savedBill.plan.name})
                     </span>
                     <span className="text-base font-extrabold text-emerald-700 tabular-nums">
-                      Total Bill: ₹{savedBill.totalPayableInr.toLocaleString('en-IN')}
+                      Plan Fee: ₹{savedBill.totalPayableInr.toLocaleString('en-IN')}
                     </span>
                   </div>
                   <div className="text-slate-600">
                     <strong>Includes:</strong> {savedBill.includes.join(' • ')}
+                  </div>
+                  <div className="text-slate-500">
+                    Official itemized bill will be generated by WheresMyHostel Admin Team and shared with you on WhatsApp after document review.
                   </div>
                 </div>
               )}

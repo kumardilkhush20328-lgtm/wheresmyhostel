@@ -24,6 +24,8 @@ export default function Navbar({
   onQuickSearch,
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const isOwnerPlatform =
+    activeView === 'for-owners' || activeView === 'owner-dashboard';
 
   const navLinkClass = (isActive) =>
     `px-3.5 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap ${
@@ -48,86 +50,107 @@ export default function Navbar({
           <BrandLogo />
         </button>
 
-        {/* Quick College Keyword Search Bar */}
-        <div className="hidden md:flex items-center flex-1 max-w-xs mx-2">
-          <div className="relative w-full">
-            <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              aria-label="Search PGs by college name"
-              value={quickQuery}
-              onChange={(e) => onQuickSearch(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') goTo('explore');
-              }}
-              placeholder="Enter college name (e.g. IIT, NIT, DU)..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-xs text-slate-800 placeholder-slate-500 focus:outline-none transition"
-            />
+        {/* Quick College Keyword Search Bar (Student Site Only) */}
+        {!isOwnerPlatform ? (
+          <div className="hidden md:flex items-center flex-1 max-w-xs mx-2">
+            <div className="relative w-full">
+              <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                aria-label="Search PGs by college name"
+                value={quickQuery}
+                onChange={(e) => onQuickSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') goTo('explore');
+                }}
+                placeholder="Enter college name (e.g. IIT, NIT, DU)..."
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-xs text-slate-800 placeholder-slate-500 focus:outline-none transition"
+              />
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="hidden md:flex items-center px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-extrabold text-emerald-800">
+            Hostel &amp; PG Owner Platform
+          </div>
+        )}
 
         <nav className="hidden lg:flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => goTo('home')}
-            className={navLinkClass(activeView === 'home')}
-          >
-            Home
-          </button>
+          {!isOwnerPlatform ? (
+            <>
+              <button
+                type="button"
+                onClick={() => goTo('home')}
+                className={navLinkClass(activeView === 'home')}
+              >
+                Home
+              </button>
 
-          <button
-            type="button"
-            onClick={() => goTo('explore')}
-            className={navLinkClass(activeView === 'explore')}
-          >
-            <Compass className="w-4 h-4 text-emerald-600" />
-            <span>Explore Hostels</span>
-          </button>
+              <button
+                type="button"
+                onClick={() => goTo('explore')}
+                className={navLinkClass(activeView === 'explore')}
+              >
+                <Compass className="w-4 h-4 text-emerald-600" />
+                <span>Explore Hostels</span>
+              </button>
 
-          <button
-            type="button"
-            onClick={() => goTo('for-owners')}
-            className={navLinkClass(activeView === 'for-owners')}
-          >
-            <Sparkles className="w-4 h-4 text-emerald-600" />
-            <span>For Owners</span>
-          </button>
+              {onOpenFeedback && (
+                <button
+                  type="button"
+                  onClick={onOpenFeedback}
+                  className={navLinkClass(false)}
+                >
+                  <MessageSquarePlus className="w-4 h-4 text-emerald-600" />
+                  <span>Feedback</span>
+                </button>
+              )}
 
-          <button
-            type="button"
-            onClick={() => {
-              if (currentUser?.role === 'owner') goTo('owner-dashboard');
-              else onOpenAuth('owner');
-            }}
-            className={navLinkClass(activeView === 'owner-dashboard')}
-          >
-            <Building2 className="w-4 h-4 text-emerald-600" />
-            <span>List Property</span>
-          </button>
+              {currentUser?.role === 'student' && (
+                <button
+                  type="button"
+                  onClick={() => goTo('student-dashboard')}
+                  className={navLinkClass(activeView === 'student-dashboard')}
+                >
+                  <Heart className="w-4 h-4 text-emerald-600" />
+                  <span>My Requests</span>
+                  <span className="ml-0.5 px-1.5 py-0.5 text-[11px] rounded-full bg-emerald-600 text-white font-bold tabular-nums">
+                    {enquiriesCount}
+                  </span>
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => goTo('for-owners')}
+                className={navLinkClass(activeView === 'for-owners')}
+              >
+                <Sparkles className="w-4 h-4 text-emerald-600" />
+                <span>Owner Plans &amp; Apply</span>
+              </button>
 
-          {onOpenFeedback && (
-            <button
-              type="button"
-              onClick={onOpenFeedback}
-              className={navLinkClass(false)}
-            >
-              <MessageSquarePlus className="w-4 h-4 text-emerald-600" />
-              <span>Feedback</span>
-            </button>
-          )}
+              <button
+                type="button"
+                onClick={() => {
+                  if (currentUser?.role === 'owner') goTo('owner-dashboard');
+                  else onOpenAuth('owner');
+                }}
+                className={navLinkClass(activeView === 'owner-dashboard')}
+              >
+                <Building2 className="w-4 h-4 text-emerald-600" />
+                <span>Owner Portal</span>
+              </button>
 
-          {currentUser?.role === 'student' && (
-            <button
-              type="button"
-              onClick={() => goTo('student-dashboard')}
-              className={navLinkClass(activeView === 'student-dashboard')}
-            >
-              <Heart className="w-4 h-4 text-emerald-600" />
-              <span>My Requests</span>
-              <span className="ml-0.5 px-1.5 py-0.5 text-[11px] rounded-full bg-emerald-600 text-white font-bold tabular-nums">
-                {enquiriesCount}
-              </span>
-            </button>
+              <button
+                type="button"
+                onClick={() => goTo('home')}
+                className={navLinkClass(false)}
+              >
+                <Compass className="w-4 h-4 text-emerald-600" />
+                <span>Student Search</span>
+              </button>
+            </>
           )}
         </nav>
 
@@ -135,10 +158,10 @@ export default function Navbar({
           {!currentUser || currentUser.role === 'admin' ? (
             <button
               type="button"
-              onClick={() => onOpenAuth('student')}
+              onClick={() => onOpenAuth(isOwnerPlatform ? 'owner' : 'student')}
               className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm shadow-sm transition whitespace-nowrap"
             >
-              Login / Sign Up
+              {isOwnerPlatform ? 'Owner Login / Sign Up' : 'Login / Sign Up'}
             </button>
           ) : (
             <div className="flex items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
@@ -187,65 +210,79 @@ export default function Navbar({
 
       {mobileMenuOpen && (
         <div className="lg:hidden bg-white border-b border-slate-200 px-4 pt-2 pb-5 space-y-2 shadow-lg">
-          <button
-            type="button"
-            onClick={() => goTo('home')}
-            className="block w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            Home
-          </button>
-          <button
-            type="button"
-            onClick={() => goTo('explore')}
-            className="block w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            Explore Hostels
-          </button>
-          <button
-            type="button"
-            onClick={() => goTo('for-owners')}
-            className={`block w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold ${
-              activeView === 'for-owners'
-                ? 'text-emerald-700 bg-emerald-50'
-                : 'text-slate-700 hover:bg-slate-50'
-            }`}
-          >
-            For Owners (Plans &amp; Pricing)
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              if (currentUser?.role === 'owner') goTo('owner-dashboard');
-              else onOpenAuth('owner');
-            }}
-            className="block w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            List Your Property
-          </button>
+          {!isOwnerPlatform ? (
+            <>
+              <button
+                type="button"
+                onClick={() => goTo('home')}
+                className="block w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Home
+              </button>
+              <button
+                type="button"
+                onClick={() => goTo('explore')}
+                className="block w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Explore Hostels
+              </button>
 
-          {onOpenFeedback && (
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenFeedback();
-              }}
-              className="flex items-center gap-2 w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              <MessageSquarePlus className="w-4 h-4 text-emerald-600" />
-              <span>Feedback</span>
-            </button>
-          )}
+              {onOpenFeedback && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenFeedback();
+                  }}
+                  className="flex items-center gap-2 w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  <MessageSquarePlus className="w-4 h-4 text-emerald-600" />
+                  <span>Feedback</span>
+                </button>
+              )}
 
-          {currentUser?.role === 'student' && (
-            <button
-              type="button"
-              onClick={() => goTo('student-dashboard')}
-              className="block w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-emerald-700 bg-emerald-50"
-            >
-              My Requests &amp; Favourites ({enquiriesCount})
-            </button>
+              {currentUser?.role === 'student' && (
+                <button
+                  type="button"
+                  onClick={() => goTo('student-dashboard')}
+                  className="block w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-emerald-700 bg-emerald-50"
+                >
+                  My Requests &amp; Favourites ({enquiriesCount})
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => goTo('for-owners')}
+                className={`block w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold ${
+                  activeView === 'for-owners'
+                    ? 'text-emerald-700 bg-emerald-50'
+                    : 'text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                Owner Plans &amp; Apply
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  if (currentUser?.role === 'owner') goTo('owner-dashboard');
+                  else onOpenAuth('owner');
+                }}
+                className="block w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Owner Portal
+              </button>
+              <button
+                type="button"
+                onClick={() => goTo('home')}
+                className="block w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Back to Student Search
+              </button>
+            </>
           )}
 
           <div className="pt-2 border-t border-slate-100">
@@ -254,11 +291,11 @@ export default function Navbar({
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
-                  onOpenAuth('student');
+                  onOpenAuth(isOwnerPlatform ? 'owner' : 'student');
                 }}
                 className="w-full py-2.5 rounded-xl bg-slate-900 text-white font-bold text-sm"
               >
-                Login / Sign Up
+                {isOwnerPlatform ? 'Owner Login / Sign Up' : 'Login / Sign Up'}
               </button>
             ) : (
               <div className="flex items-center justify-between px-2 py-1">

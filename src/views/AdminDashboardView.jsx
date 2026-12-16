@@ -22,6 +22,7 @@ import {
   cloudKycAction,
 } from '../services/cloudflareSync';
 import { VerificationBadge } from '../components/common/Badge';
+import PaymentBillGenerator from '../components/owners/PaymentBillGenerator';
 import { CONTACT_INFO, DPDP_INFO } from '../data/mockData';
 import { readAndCompressImageFile, readPdfFile } from '../utils/fileHelpers';
 import { formatINR } from '../utils/formatters';
@@ -95,6 +96,11 @@ export default function AdminDashboardView({
   const [userSearch, setUserSearch] = useState('');
   const [selectedUserIds, setSelectedUserIds] = useState([]);
   const [deletingIds, setDeletingIds] = useState(false);
+  const [billPrefill, setBillPrefill] = useState({
+    key: 'default',
+    plan: 'Partner PGs / Hostels',
+    details: {},
+  });
 
   const handleGateLogin = async (e) => {
     e.preventDefault();
@@ -968,6 +974,7 @@ export default function AdminDashboardView({
             id: 'subscriptions',
             label: `Owner Queries by Package (${subscriptionQueries.length})`,
           },
+          { id: 'bill-generator', label: 'Payment Bill Generator' },
           { id: 'student-queries', label: `Student Queries by Area (${enquiries.length})` },
           { id: 'hostels', label: `Hostels / PGs (${hostels.length})` },
           { id: 'users', label: `Student & Owner IDs (${nonAdminUsers.length})` },
@@ -1753,6 +1760,28 @@ export default function AdminDashboardView({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBillPrefill({
+                            key: `${sub.applicationId}-${Date.now()}`,
+                            plan: sub.plan || 'Partner PGs / Hostels',
+                            details: {
+                              ownerName: sub.ownerName || '',
+                              hostelName: sub.hostelName || '',
+                              city: sub.city || '',
+                              nearestCollege: sub.nearestCollege || '',
+                              totalSeats: sub.totalSeats ? String(sub.totalSeats) : '40',
+                              phone: sub.phone || '',
+                            },
+                          });
+                          setAdminTab('bill-generator');
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm"
+                      >
+                        <ReceiptText className="w-3.5 h-3.5" />
+                        <span>Generate Bill</span>
+                      </button>
                       {applicantWaUrl && (
                         <a
                           href={applicantWaUrl}
@@ -2001,6 +2030,24 @@ export default function AdminDashboardView({
               );
             })
           )}
+        </div>
+      )}
+
+      {adminTab === 'bill-generator' && (
+        <div className="space-y-4">
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs text-slate-700">
+            <strong>Admin-Only Payment Bill Generator:</strong> Generate itemized owner subscription
+            bills here and send directly to the owner’s WhatsApp number or download HTML receipts.
+            You can also click <strong>Generate Bill</strong> inside{' '}
+            <strong>Owner Queries by Package</strong> to prefill any owner application.
+          </div>
+          <PaymentBillGenerator
+            key={billPrefill.key}
+            selectedPlan={billPrefill.plan}
+            prefillDetails={billPrefill.details}
+            adminMode={true}
+            showToast={showToast}
+          />
         </div>
       )}
 

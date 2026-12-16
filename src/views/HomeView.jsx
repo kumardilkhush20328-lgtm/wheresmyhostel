@@ -66,8 +66,6 @@ export default function HomeView({
   onToggleFavorite,
   compareIds,
   onToggleCompare,
-  onOpenOwnerSignup,
-  onOpenForOwners,
   onSubmitContact,
   onOpenLegal,
 }) {
@@ -177,7 +175,7 @@ export default function HomeView({
                 </div>
               </div>
 
-              {/* Primary Real CTAs */}
+              {/* Primary Student CTA */}
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <button
                   type="button"
@@ -185,15 +183,7 @@ export default function HomeView({
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm transition shadow-sm"
                 >
                   <Search className="w-4 h-4" />
-                  <span>Browse Hostels</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenOwnerSignup}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-slate-800 hover:text-emerald-800 font-bold text-xs sm:text-sm transition shadow-sm"
-                >
-                  <Building2 className="w-4 h-4 text-emerald-600" />
-                  <span>List Your Hostel Free</span>
+                  <span>Browse Hostels by College</span>
                 </button>
               </div>
             </div>
@@ -568,10 +558,10 @@ export default function HomeView({
               ) : (
                 <button
                   type="button"
-                  onClick={onOpenOwnerSignup}
+                  onClick={onSearchSubmit}
                   className="px-6 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs sm:text-sm transition shadow-sm"
                 >
-                  Register & Verify Your Hostel Free →
+                  Explore Verified Hostels →
                 </button>
               )}
               <a
@@ -650,37 +640,6 @@ export default function HomeView({
                 <p className="text-xs text-slate-600 leading-relaxed">{item.desc}</p>
               </div>
             ))}
-          </div>
-
-          <div className="p-6 sm:p-8 rounded-2xl bg-white border border-slate-200 shadow-soft flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <h3 className="font-display text-lg font-extrabold text-slate-900">
-                Own or Manage a Student Hostel / PG?
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-600">
-                Submit your Residence Certificate (Photo + PDF) and any 1 Government ID PDF to
-                publish your listing free.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              {onOpenForOwners && (
-                <button
-                  type="button"
-                  onClick={onOpenForOwners}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-xs sm:text-sm transition"
-                >
-                  <span>See Owner Plans &amp; Pricing</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={onOpenOwnerSignup}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs sm:text-sm shrink-0 transition shadow-sm"
-              >
-                <span>List Your Hostel Free</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
           </div>
         </div>
       </section>
@@ -773,7 +732,7 @@ export default function HomeView({
         <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-soft space-y-5 h-fit">
           <div>
             <span className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-              Direct Student & Owner Helpdesk
+              Student Helpdesk &amp; Support
             </span>
             <h2 className="font-display text-2xl font-extrabold text-slate-900 mt-1">Contact Us</h2>
             <div className="flex flex-wrap gap-4 pt-2 text-xs font-semibold text-slate-700">

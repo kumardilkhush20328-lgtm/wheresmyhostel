@@ -52,6 +52,16 @@ const HASH_TO_VIEW = {
   '#/admin': 'admin-dashboard',
 };
 
+const PATH_TO_VIEW = {
+  '/': 'home',
+  '/explore': 'explore',
+  '/for-owners': 'for-owners',
+  '/owners': 'for-owners',
+  '/student': 'student-dashboard',
+  '/owner': 'owner-dashboard',
+  '/admin': 'admin-dashboard',
+};
+
 const VIEW_TO_HASH = {
   home: '#/',
   explore: '#/explore',
@@ -82,7 +92,20 @@ function upsertMetaTag(attrName, attrValue, content) {
 }
 
 function getInitialViewFromHash() {
-  return HASH_TO_VIEW[window.location.hash] || 'home';
+  if (window.location.hash && HASH_TO_VIEW[window.location.hash]) {
+    return HASH_TO_VIEW[window.location.hash];
+  }
+  const normalizedPath = window.location.pathname
+    .replace(/^\/wheresmyhostel(?=\/|$)/i, '')
+    .replace(/\/+$/, '') || '/';
+  if (
+    window.location.pathname.length > 1 &&
+    window.location.pathname.endsWith('/') &&
+    PATH_TO_VIEW[normalizedPath]
+  ) {
+    window.history.replaceState(null, '', `${normalizedPath}${window.location.search}${window.location.hash}`);
+  }
+  return PATH_TO_VIEW[normalizedPath] || 'home';
 }
 
 export default function App() {
@@ -143,16 +166,23 @@ export default function App() {
   const navigateTo = (view) => {
     setActiveView(view);
     const nextHash = VIEW_TO_HASH[view] || '#/';
-    if (window.location.hash !== nextHash) {
+    const isGithubSubpath = window.location.pathname.toLowerCase().startsWith('/wheresmyhostel');
+    if (!isGithubSubpath && window.location.pathname !== '/') {
+      window.history.replaceState(null, '', `/${nextHash}`);
+    } else if (window.location.hash !== nextHash) {
       window.location.hash = nextHash;
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   useEffect(() => {
-    const onHashChange = () => setActiveView(getInitialViewFromHash());
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    const onUrlChange = () => setActiveView(getInitialViewFromHash());
+    window.addEventListener('hashchange', onUrlChange);
+    window.addEventListener('popstate', onUrlChange);
+    return () => {
+      window.removeEventListener('hashchange', onUrlChange);
+      window.removeEventListener('popstate', onUrlChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -876,8 +906,6 @@ export default function App() {
             onToggleFavorite={handleToggleFavorite}
             compareIds={compareIds}
             onToggleCompare={handleToggleCompare}
-            onOpenOwnerSignup={openOwnerSignup}
-            onOpenForOwners={() => navigateTo('for-owners')}
             onSubmitContact={handleContactSubmit}
             onOpenLegal={() => setLegalModalOpen(true)}
           />
@@ -928,7 +956,6 @@ export default function App() {
             compareIds={compareIds}
             onToggleCompare={handleToggleCompare}
             onResetFilters={handleResetFilters}
-            onOpenOwnerSignup={openOwnerSignup}
           />
         )}
 

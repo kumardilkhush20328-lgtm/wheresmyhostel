@@ -10,7 +10,6 @@ import {
   Lock,
   MessageCircle,
   Plus,
-  ReceiptText,
   Sparkles,
   Star,
   Trash2,
@@ -43,7 +42,6 @@ import {
   calculateSubscriptionBill,
   serializeSubscriptionPayload,
 } from '../utils/subscriptionHelpers';
-import PaymentBillGenerator from '../components/owners/PaymentBillGenerator';
 import { VerificationBadge } from '../components/common/Badge';
 import EmptyState from '../components/common/EmptyState';
 import DpdpPrivacyPanel from '../components/common/DpdpPrivacyPanel';
@@ -122,7 +120,6 @@ export default function OwnerDashboardView({
   const [editingHostelId, setEditingHostelId] = useState(null);
   const [customReplies, setCustomReplies] = useState({});
   const [saving, setSaving] = useState(false);
-  const [showBillModal, setShowBillModal] = useState(false);
   const [form, setForm] = useState(BLANK_HOSTEL_FORM);
 
   const [docForm, setDocForm] = useState(() => ({
@@ -608,14 +605,6 @@ export default function OwnerDashboardView({
                     Plan: {activePlan}
                   </span>
                 )}
-                <button
-                  type="button"
-                  onClick={() => setShowBillModal((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-50 border border-slate-200 text-xs font-bold text-slate-800 hover:text-emerald-800 transition"
-                >
-                  <ReceiptText className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>{showBillModal ? 'Hide Payment Bill' : 'Payment Bill Generator'}</span>
-                </button>
               </div>
             </div>
 
@@ -697,24 +686,6 @@ export default function OwnerDashboardView({
                 </div>
               </div>
             </div>
-
-            {showBillModal && (
-              <div className="pt-2">
-                <PaymentBillGenerator
-                  selectedPlan={activePlan}
-                  prefillDetails={{
-                    ownerName: currentUser.name,
-                    hostelName: primaryHostel?.name || '',
-                    city: primaryHostel?.city || '',
-                    nearestCollege: primaryHostel?.nearbyCollege || '',
-                    totalSeats: primaryHostel?.totalSeats || '40',
-                    phone: currentUser.phone,
-                  }}
-                  compact
-                  showToast={showToast}
-                />
-              </div>
-            )}
           </div>
         );
       })()}
@@ -1055,30 +1026,20 @@ export default function OwnerDashboardView({
               })}
             </div>
 
-            {/* Live Selected Plan Bill Breakdown */}
+            {/* Live Selected Plan Summary */}
             {(() => {
               const selectedBill = calculateSubscriptionBill(form.listingPlan || 'Free Listing');
               return (
-                <div className="rounded-xl bg-white border border-slate-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                  <div className="space-y-0.5">
-                    <div className="font-bold text-slate-900">
-                      Bill Summary ({selectedBill.plan.name}): Total Payable ₹
-                      {selectedBill.totalPayableInr.toLocaleString('en-IN')} ({OWNER_OFFER_CONFIG.gstNote})
-                    </div>
-                    <div className="text-slate-600">
-                      {selectedBill.plan.isPaid
-                        ? 'Pure subscription plan (0% brokerage/commission) • Steps: Details Fill → Document Verification → Document Review → Payment → Payment Verification & Authorisation.'
-                        : '₹0 annual charge — Owner pays ₹1,000 brokerage per confirmed student admission (Students pay ₹0).'}
-                    </div>
+                <div className="rounded-xl bg-white border border-slate-200 p-3.5 text-xs space-y-0.5">
+                  <div className="font-bold text-slate-900">
+                    Selected Plan ({selectedBill.plan.name}): ₹
+                    {selectedBill.totalPayableInr.toLocaleString('en-IN')} ({OWNER_OFFER_CONFIG.gstNote})
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowBillModal(true)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold shrink-0"
-                  >
-                    <ReceiptText className="w-3.5 h-3.5" />
-                    <span>Open Full Bill</span>
-                  </button>
+                  <div className="text-slate-600">
+                    {selectedBill.plan.isPaid
+                      ? 'Pure subscription plan (0% brokerage/commission) • Our Admin team generates & shares your official payment bill on WhatsApp during verification.'
+                      : '₹0 annual charge — Owner pays ₹1,000 brokerage per confirmed student admission (Students pay ₹0).'}
+                  </div>
                 </div>
               );
             })()}
