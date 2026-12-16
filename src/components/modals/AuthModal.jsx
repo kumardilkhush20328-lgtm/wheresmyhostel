@@ -247,24 +247,50 @@ export default function AuthModal({
         </div>
 
         {initialRole !== 'admin' && (
-          <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
-            {[
-              { id: 'student', label: 'Student' },
-              { id: 'owner', label: 'Hostel Owner' },
-            ].map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => handleRoleSwitch(r.id)}
-                className={`py-2 rounded-xl text-xs font-bold transition ${
-                  role === r.id
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {r.label}
-              </button>
-            ))}
+          <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+              {[
+                { id: 'student', label: 'Student' },
+                { id: 'owner', label: 'Hostel Owner' },
+              ].map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => handleRoleSwitch(r.id)}
+                  className={`py-2 rounded-xl text-xs font-bold transition ${
+                    role === r.id
+                      ? 'bg-white text-slate-900 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-2 gap-1.5 bg-emerald-50/70 border border-emerald-200/80 p-1 rounded-2xl">
+              {[
+                { id: 'login', label: 'Sign In' },
+                { id: 'signup', label: 'Create Free Account' },
+              ].map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => {
+                    setMode(m.id);
+                    setDpdpConsent(false);
+                    setShowPassword(false);
+                  }}
+                  className={`py-1.5 rounded-xl text-xs font-bold transition ${
+                    mode === m.id
+                      ? 'bg-emerald-700 text-white shadow-sm'
+                      : 'text-emerald-900 hover:bg-white/70'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
           </div>
         )}
 

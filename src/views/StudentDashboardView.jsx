@@ -136,6 +136,7 @@ export default function StudentDashboardView({
                 isCompared={(compareIds || []).includes(h.id)}
                 onToggleCompare={onToggleCompare || (() => {})}
                 onOpenHostel={onOpenHostel}
+                isAuthenticated={true}
               />
             ))}
           </div>

@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ChevronUp,
   ExternalLink,
+  GraduationCap,
   MapPin,
   Search,
   ShieldCheck,
@@ -13,6 +14,7 @@ import {
   Building2,
   Phone,
   Mail,
+  X,
 } from 'lucide-react';
 import HeroGraphic from '../assets/illustrations/HeroGraphic';
 import {
@@ -33,7 +35,12 @@ import {
   getDistrictsForState,
 } from '../data/indiaLocations';
 import { CONTACT_INFO, FAQS, POPULAR_CITIES, QUICK_CAMPUS_PILLS } from '../data/mockData';
-import { formatINR } from '../utils/formatters';
+import {
+  formatINR,
+  getCollegeSuggestions,
+  matchesCollegeKeyword,
+  sortHostelsBySubscriptionPriority,
+} from '../utils/formatters';
 
 export default function HomeView({
   approvedHostels,
@@ -75,6 +82,16 @@ export default function HomeView({
   });
 
   const pinHint = findLocationByPincode(searchPincode);
+  const collegeSuggestions = getCollegeSuggestions(
+    approvedHostels,
+    QUICK_CAMPUS_PILLS.map((p) => p.label)
+  );
+  const homeMatchingHostels = searchCollege.trim()
+    ? sortHostelsBySubscriptionPriority(
+        approvedHostels.filter((h) => matchesCollegeKeyword(h, searchCollege)),
+        searchCollege
+      )
+    : approvedHostels;
 
   const handleStateChange = (nextState) => {
     setSearchState(nextState);
@@ -137,9 +154,8 @@ export default function HomeView({
               </h1>
 
               <p className="text-slate-600 text-base sm:text-lg max-w-xl leading-relaxed">
-                WheresMyHostel never takes a single rupee from students. Explore KYC-verified hostels
-                with transparent room vs. mess &amp; electricity terms, and send your name to our
-                team for guided visits and seat confirmation.
+                Enter your college name to see nearby verified PGs with distance, room rent &amp;
+                room type upfront. Sign in to unlock full room details — ₹0 fee for students always.
               </p>
 
               {/* Quick Campus Hub Pills */}
@@ -187,15 +203,100 @@ export default function HomeView({
             </div>
           </div>
 
-          {/* Search Bar */}
-          <div className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-7 shadow-elevated">
+          {/* Search Bar — College Name Primary Keyword Search */}
+          <div className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-7 shadow-elevated space-y-5">
+            <div className="pb-5 border-b border-slate-100 space-y-3">
+              <label
+                htmlFor="home-college-input"
+                className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-800"
+              >
+                <GraduationCap className="w-4 h-4 text-emerald-700" />
+                <span>Search PGs by College / Coaching Name (Main Keyword)</span>
+              </label>
+
+              <div className="flex flex-col sm:flex-row gap-3">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 text-emerald-700 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    id="home-college-input"
+                    type="text"
+                    list="wmh-home-college-list"
+                    value={searchCollege}
+                    onChange={(e) => setSearchCollege(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') onSearchSubmit();
+                    }}
+                    placeholder="Enter your college name (e.g. IIT Delhi, IISER Kalyani, Allen Kota, DU...)"
+                    className="w-full pl-10 pr-9 py-3.5 rounded-2xl bg-emerald-50/40 border-2 border-emerald-200 focus:bg-white focus:border-emerald-600 text-sm sm:text-base font-medium text-slate-900 placeholder-slate-500 focus:outline-none transition"
+                  />
+                  {searchCollege && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchCollege('')}
+                      aria-label="Clear college name"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 transition"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                  <datalist id="wmh-home-college-list">
+                    {collegeSuggestions.map((collegeName) => (
+                      <option key={collegeName} value={collegeName} />
+                    ))}
+                  </datalist>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={onSearchSubmit}
+                  className="px-7 py-3.5 rounded-2xl bg-slate-900 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-sm flex items-center justify-center gap-2 transition shrink-0"
+                >
+                  <Search className="w-4 h-4" />
+                  <span>Find PGs Near College</span>
+                </button>
+              </div>
+
+              {searchCollege.trim() ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-emerald-800">
+                    Showing <strong>{homeMatchingHostels.length}</strong> verified PG(s) matching
+                    &ldquo;{searchCollege.trim()}&rdquo; — select a PG and sign in for full details.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onSearchSubmit}
+                    className="font-bold text-emerald-700 hover:underline inline-flex items-center gap-1"
+                  >
+                    <span>Open Full Results Grid</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                collegeSuggestions.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span className="font-bold text-slate-600 mr-1">Popular Colleges:</span>
+                    {collegeSuggestions.slice(0, 6).map((collegeName) => (
+                      <button
+                        key={collegeName}
+                        type="button"
+                        onClick={() => setSearchCollege(collegeName)}
+                        className="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-slate-700 hover:text-emerald-800 font-semibold transition"
+                      >
+                        {collegeName}
+                      </button>
+                    ))}
+                  </div>
+                )
+              )}
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
                 <label
                   htmlFor="home-state-select"
                   className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
                 >
-                  State / UT (All India)
+                  State / UT (Optional)
                 </label>
                 <select
                   id="home-state-select"
@@ -212,7 +313,7 @@ export default function HomeView({
                   htmlFor="home-district-select"
                   className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
                 >
-                  District
+                  District (Optional)
                 </label>
                 <select
                   id="home-district-select"
@@ -228,33 +329,11 @@ export default function HomeView({
               </div>
 
               <div>
-                <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                  Hostel Type
-                </span>
-                <div className="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl">
-                  {['All', 'Boys', 'Girls', 'Unisex'].map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => setFilterType(t)}
-                      className={`py-2 rounded-lg text-xs font-bold transition ${
-                        filterType === t
-                          ? 'bg-white text-slate-900 shadow-sm'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
                 <label
                   htmlFor="home-city-select"
                   className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
                 >
-                  City / Town
+                  City / Town (Optional)
                 </label>
                 <select
                   id="home-city-select"
@@ -289,23 +368,25 @@ export default function HomeView({
               </div>
 
               <div>
-                <label
-                  htmlFor="home-college-input"
-                  className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
-                >
-                  College / Coaching (Type Yourself)
-                </label>
-                <input
-                  id="home-college-input"
-                  type="text"
-                  value={searchCollege}
-                  onChange={(e) => setSearchCollege(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') onSearchSubmit();
-                  }}
-                  placeholder="Enter your college or coaching name"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-sm text-slate-900 placeholder-slate-500 focus:outline-none transition"
-                />
+                <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                  Hostel Type
+                </span>
+                <div className="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl">
+                  {['All', 'Boys', 'Girls', 'Unisex'].map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setFilterType(t)}
+                      className={`py-2 rounded-lg text-xs font-bold transition ${
+                        filterType === t
+                          ? 'bg-white text-slate-900 shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div>
@@ -313,7 +394,7 @@ export default function HomeView({
                   htmlFor="home-pincode-input"
                   className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
                 >
-                  Write PIN Code
+                  PIN Code (Optional)
                 </label>
                 <input
                   id="home-pincode-input"
@@ -336,15 +417,16 @@ export default function HomeView({
                   </div>
                 )}
               </div>
-            </div>
 
-            <div className="mt-5 pt-5 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-              <div className="flex-1 max-w-md">
-                <div className="flex items-center justify-between text-xs mb-2">
-                  <label htmlFor="home-budget-slider" className="text-slate-700 font-semibold">
-                    Max Monthly Room Rent
+              <div>
+                <div className="flex items-center justify-between text-[11px] mb-1.5">
+                  <label
+                    htmlFor="home-budget-slider"
+                    className="font-bold uppercase tracking-wider text-slate-600"
+                  >
+                    Max Room Rent
                   </label>
-                  <span className="text-emerald-700 font-extrabold text-sm tabular-nums">
+                  <span className="text-emerald-700 font-extrabold text-xs tabular-nums">
                     {formatINR(maxBudget)} / mo
                   </span>
                 </div>
@@ -356,18 +438,9 @@ export default function HomeView({
                   step={500}
                   value={maxBudget}
                   onChange={(e) => setMaxBudget(Number(e.target.value))}
-                  className="w-full wmh-slider cursor-pointer"
+                  className="w-full wmh-slider cursor-pointer mt-2"
                 />
               </div>
-
-              <button
-                type="button"
-                onClick={onSearchSubmit}
-                className="px-8 py-3.5 rounded-2xl bg-slate-900 hover:bg-emerald-600 text-white font-extrabold text-sm shadow-sm flex items-center justify-center gap-2 transition"
-              >
-                <Search className="w-4 h-4" />
-                <span>Search Verified Hostels</span>
-              </button>
             </div>
           </div>
         </div>
@@ -435,40 +508,72 @@ export default function HomeView({
               Verified Hostels &amp; KYC Checked
             </span>
             <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
-              Verified Hostels & PGs
+              {searchCollege.trim()
+                ? `PGs Near "${searchCollege.trim()}" (${homeMatchingHostels.length})`
+                : 'Verified Hostels & PGs'}
             </h2>
+            {!currentUser && homeMatchingHostels.length > 0 && (
+              <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                First view shows PG Name, Distance from Listed College, Room Charge &amp; Room Type.
+                Select any PG to sign in and unlock all details.
+              </p>
+            )}
           </div>
-          <button
-            type="button"
-            onClick={onSearchSubmit}
-            className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs sm:text-sm font-bold text-slate-800 transition shadow-sm"
-          >
-            Explore All ({approvedHostels.length})
-          </button>
+          <div className="flex items-center gap-2">
+            {searchCollege.trim() && (
+              <button
+                type="button"
+                onClick={() => setSearchCollege('')}
+                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800 transition"
+              >
+                Clear College Filter
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onSearchSubmit}
+              className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs sm:text-sm font-bold text-slate-800 transition shadow-sm"
+            >
+              Explore All ({approvedHostels.length})
+            </button>
+          </div>
         </div>
 
-        {approvedHostels.length === 0 ? (
+        {homeMatchingHostels.length === 0 ? (
           <div className="bg-slate-50 border border-slate-200 rounded-3xl p-8 sm:p-12 text-center space-y-5">
             <div className="w-14 h-14 rounded-2xl bg-white border border-slate-200 flex items-center justify-center mx-auto text-emerald-600 shadow-sm">
               <Building2 className="w-7 h-7" />
             </div>
             <div className="max-w-lg mx-auto space-y-2">
               <h3 className="font-display text-xl font-extrabold text-slate-900">
-                Onboarding Verified Hostels & PGs Across India
+                {searchCollege.trim()
+                  ? `No Listed PGs Yet for "${searchCollege.trim()}"`
+                  : 'Onboarding Verified Hostels & PGs Across India'}
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Every hostel listed on {CONTACT_INFO.domain} goes through owner Residence
-                Certificate & Government ID PDF verification before appearing live here.
+                {searchCollege.trim()
+                  ? 'Try another college keyword, clear the search filter, or open our Explore Directory to search by city/PIN.'
+                  : `Every hostel listed on ${CONTACT_INFO.domain} goes through owner Residence Certificate & Government ID PDF verification before appearing live here.`}
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-              <button
-                type="button"
-                onClick={onOpenOwnerSignup}
-                className="px-6 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs sm:text-sm transition shadow-sm"
-              >
-                Register & Verify Your Hostel Free →
-              </button>
+              {searchCollege.trim() ? (
+                <button
+                  type="button"
+                  onClick={() => setSearchCollege('')}
+                  className="px-6 py-3 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm transition shadow-sm"
+                >
+                  Show All Verified Hostels
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onOpenOwnerSignup}
+                  className="px-6 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs sm:text-sm transition shadow-sm"
+                >
+                  Register & Verify Your Hostel Free →
+                </button>
+              )}
               <a
                 href={`mailto:${CONTACT_INFO.email}`}
                 className="px-6 py-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 font-bold text-xs sm:text-sm transition"
@@ -479,7 +584,7 @@ export default function HomeView({
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {approvedHostels.slice(0, 6).map((h) => (
+            {homeMatchingHostels.slice(0, 6).map((h) => (
               <HostelCard
                 key={h.id}
                 hostel={h}
@@ -488,6 +593,7 @@ export default function HomeView({
                 isCompared={compareIds.includes(h.id)}
                 onToggleCompare={onToggleCompare}
                 onOpenHostel={onOpenHostel}
+                isAuthenticated={Boolean(currentUser)}
               />
             ))}
           </div>

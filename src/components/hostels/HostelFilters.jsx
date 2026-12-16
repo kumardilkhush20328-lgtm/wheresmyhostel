@@ -37,6 +37,7 @@ export default function HostelFilters({
   filterFacilities,
   setFilterFacilities,
   onResetFilters,
+  collegeSuggestions = [],
 }) {
   const pinHint = findLocationByPincode(searchPincode);
 
@@ -98,6 +99,31 @@ export default function HostelFilters({
 
       <div className="space-y-3">
         <div>
+          <label
+            htmlFor="filter-college-input"
+            className="text-xs text-emerald-800 font-extrabold uppercase tracking-wider"
+          >
+            College Name (Main Keyword)
+          </label>
+          <input
+            id="filter-college-input"
+            type="text"
+            list="wmh-filter-college-list"
+            value={searchCollege}
+            onChange={(e) => setSearchCollege(e.target.value)}
+            placeholder="Enter college or coaching name"
+            className="mt-1 w-full px-3 py-2.5 rounded-xl bg-emerald-50/50 border border-emerald-200 focus:bg-white focus:border-emerald-600 text-xs text-slate-900 placeholder-slate-500 focus:outline-none font-medium"
+          />
+          {collegeSuggestions.length > 0 && (
+            <datalist id="wmh-filter-college-list">
+              {collegeSuggestions.map((collegeName) => (
+                <option key={collegeName} value={collegeName} />
+              ))}
+            </datalist>
+          )}
+        </div>
+
+        <div>
           <label htmlFor="filter-state-select" className="text-xs text-slate-700 font-semibold">
             State / UT
           </label>
@@ -151,20 +177,6 @@ export default function HostelFilters({
               emptyLabel="All Cities"
             />
           </select>
-        </div>
-
-        <div>
-          <label htmlFor="filter-college-input" className="text-xs text-slate-700 font-semibold">
-            College / Coaching (Type Yourself)
-          </label>
-          <input
-            id="filter-college-input"
-            type="text"
-            value={searchCollege}
-            onChange={(e) => setSearchCollege(e.target.value)}
-            placeholder="Enter college or coaching name"
-            className="mt-1 w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-xs text-slate-900 placeholder-slate-500 focus:outline-none"
-          />
         </div>
 
         <div>

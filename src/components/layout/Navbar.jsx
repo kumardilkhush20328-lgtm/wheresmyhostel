@@ -48,19 +48,19 @@ export default function Navbar({
           <BrandLogo />
         </button>
 
-        {/* Quick Search Bar on Desktop Explore/Dashboard */}
-        <div className="hidden xl:flex items-center flex-1 max-w-xs mx-2">
+        {/* Quick College Keyword Search Bar */}
+        <div className="hidden md:flex items-center flex-1 max-w-xs mx-2">
           <div className="relative w-full">
             <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
-              aria-label="Quick search hostels by city, college, or PIN"
+              aria-label="Search PGs by college name"
               value={quickQuery}
               onChange={(e) => onQuickSearch(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') goTo('explore');
               }}
-              placeholder="Search city, college, or PIN..."
+              placeholder="Enter college name (e.g. IIT, NIT, DU)..."
               className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-xs text-slate-800 placeholder-slate-500 focus:outline-none transition"
             />
           </div>

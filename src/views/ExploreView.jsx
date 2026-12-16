@@ -1,10 +1,11 @@
 import React from 'react';
-import { ArrowUpDown, MapPin, Search, LayoutGrid, X } from 'lucide-react';
+import { ArrowUpDown, GraduationCap, Lock, MapPin, Search, LayoutGrid, X } from 'lucide-react';
 import IndiaHubMap from '../assets/illustrations/IndiaHubMap';
 import HostelCard from '../components/hostels/HostelCard';
 import HostelFilters from '../components/hostels/HostelFilters';
 import EmptyState from '../components/common/EmptyState';
-import { formatINR } from '../utils/formatters';
+import { QUICK_CAMPUS_PILLS } from '../data/mockData';
+import { formatINR, getCollegeSuggestions } from '../utils/formatters';
 
 export default function ExploreView({
   hostels,
@@ -69,12 +70,17 @@ export default function ExploreView({
     })),
   ].filter(Boolean);
 
+  const collegeSuggestions = getCollegeSuggestions(
+    hostels,
+    QUICK_CAMPUS_PILLS.map((p) => p.label)
+  );
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-200">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900">
-            Explore Verified Hostels & PGs
+            Explore Verified Hostels &amp; PGs by College
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
             Showing <strong className="text-emerald-700">{hostels.length}</strong> of{' '}
@@ -126,6 +132,56 @@ export default function ExploreView({
         </div>
       </div>
 
+      {/* Prominent Top College Name Search Bar */}
+      <div className="bg-white border-2 border-emerald-200 rounded-2xl p-4 sm:p-5 shadow-soft space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <label
+            htmlFor="explore-college-input"
+            className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-800 shrink-0"
+          >
+            <GraduationCap className="w-4 h-4 text-emerald-700" />
+            <span>College Name Search:</span>
+          </label>
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-emerald-700 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              id="explore-college-input"
+              type="text"
+              list="wmh-explore-college-list"
+              value={searchCollege}
+              onChange={(e) => setSearchCollege(e.target.value)}
+              placeholder="Enter college name (e.g. IIT Delhi, IISER Kalyani, Allen Kota)..."
+              className="w-full pl-9 pr-9 py-2.5 rounded-xl bg-emerald-50/40 border border-emerald-200 focus:bg-white focus:border-emerald-600 text-sm text-slate-900 placeholder-slate-500 focus:outline-none transition"
+            />
+            {searchCollege && (
+              <button
+                type="button"
+                onClick={() => setSearchCollege('')}
+                aria-label="Clear college filter"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 transition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+            <datalist id="wmh-explore-college-list">
+              {collegeSuggestions.map((collegeName) => (
+                <option key={collegeName} value={collegeName} />
+              ))}
+            </datalist>
+          </div>
+        </div>
+
+        {!currentUser && (
+          <div className="flex items-start gap-2 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+            <Lock className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
+            <span>
+              <strong>First View:</strong> See PG Name, Distance from Listed College, Room Charge
+              &amp; Room Type. Select any PG and sign in to view complete room details.
+            </span>
+          </div>
+        )}
+      </div>
+
       {activeFilterChips.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-slate-500">Active Filters:</span>
@@ -169,6 +225,7 @@ export default function ExploreView({
             filterFacilities={filterFacilities}
             setFilterFacilities={setFilterFacilities}
             onResetFilters={onResetFilters}
+            collegeSuggestions={collegeSuggestions}
           />
         </div>
 
@@ -202,6 +259,7 @@ export default function ExploreView({
                   isCompared={compareIds.includes(h.id)}
                   onToggleCompare={onToggleCompare}
                   onOpenHostel={onOpenHostel}
+                  isAuthenticated={Boolean(currentUser)}
                 />
               ))}
             </div>

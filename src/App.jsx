@@ -17,7 +17,7 @@ import {
   purgeLegacyStorage,
   saveStoredState,
 } from './utils/storage';
-import { sortHostelsBySubscriptionPriority } from './utils/formatters';
+import { matchesCollegeKeyword, sortHostelsBySubscriptionPriority } from './utils/formatters';
 
 purgeLegacyStorage();
 
@@ -265,12 +265,8 @@ export default function App() {
     let list = approvedHostels.filter((h) => {
       const matchQuick =
         !q ||
-        h.name.toLowerCase().includes(q) ||
-        h.city.toLowerCase().includes(q) ||
-        h.state.toLowerCase().includes(q) ||
-        (h.district || '').toLowerCase().includes(q) ||
-        (h.pincode || '').includes(q) ||
-        h.nearbyCollege.toLowerCase().includes(q);
+        matchesCollegeKeyword(h, q) ||
+        (h.pincode || '').includes(q);
       const matchState =
         !searchState.trim() ||
         h.state.toLowerCase().includes(searchState.trim().toLowerCase());
@@ -286,10 +282,7 @@ export default function App() {
         !pinQ ||
         String(h.pincode || '').startsWith(pinQ) ||
         String(h.address || '').includes(pinQ);
-      const matchCollege =
-        !searchCollege.trim() ||
-        h.nearbyCollege.toLowerCase().includes(searchCollege.trim().toLowerCase()) ||
-        h.name.toLowerCase().includes(searchCollege.trim().toLowerCase());
+      const matchCollege = matchesCollegeKeyword(h, searchCollege);
       const matchType = filterType === 'All' || h.type === filterType;
       const matchMessPlan =
         filterMessPlan === 'All' ||
@@ -325,7 +318,7 @@ export default function App() {
     } else if (sortBy === 'rating-desc') {
       list = [...list].sort((a, b) => b.rating - a.rating);
     } else {
-      list = sortHostelsBySubscriptionPriority(list);
+      list = sortHostelsBySubscriptionPriority(list, searchCollege);
     }
     return list;
   }, [
@@ -803,10 +796,10 @@ export default function App() {
       setPendingHostelId(hostelId);
       openAuthModal(
         'student',
-        'signup',
-        `Free Student Registration: Create an account to view full room details, exact address & send your name for team-assisted admission at "${target?.name || 'this hostel'}".`
+        'login',
+        `Sign in (or register free in 20 seconds) to unlock complete room details, exact address, mess/electricity charges & admission support for "${target?.name || 'this PG'}".`
       );
-      showToast('Please register free to view full room & team admission details.', 'info');
+      showToast('Please sign in to see full details of this PG.', 'info');
       return;
     }
     setSelectedHostelId(hostelId);
@@ -871,10 +864,11 @@ export default function App() {
             maxBudget={maxBudget}
             setMaxBudget={setMaxBudget}
             onSearchSubmit={() => navigateTo('explore')}
-            onSelectCity={(city, district, state) => {
+            onSelectCity={(city, district, state, collegeKeyword = '') => {
               setSearchCity(city);
               setSearchDistrict(district);
               setSearchState(state);
+              if (collegeKeyword) setSearchCollege(collegeKeyword);
               navigateTo('explore');
             }}
             onOpenHostel={handleOpenHostel}
@@ -1042,8 +1036,8 @@ export default function App() {
             setSelectedHostelId(null);
             openAuthModal(
               'student',
-              'signup',
-              `Free Student Registration: Create an account to view full room details, exact address, owner contact & booking options for "${selectedHostel.name}".`
+              'login',
+              `Sign in (or register free in 20 seconds) to unlock complete room details, exact address & admission assistance for "${selectedHostel.name}".`
             );
           }}
           showToast={showToast}

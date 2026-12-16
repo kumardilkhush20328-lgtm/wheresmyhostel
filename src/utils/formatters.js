@@ -190,12 +190,77 @@ export function getSubscriptionPriorityRank(hostel) {
 }
 
 /**
- * Sort verified hostels by owner subscription priority, then rating & recency.
+ * Match a hostel against a student's college / campus keyword query.
+ * Supports multi-word queries (e.g., "Allen Kota", "IIT Delhi", "IISER Kalyani")
+ * across the listed nearby college, hostel name, city, district, and address.
  */
-export function sortHostelsBySubscriptionPriority(hostels) {
+export function matchesCollegeKeyword(hostel, rawQuery) {
+  const query = String(rawQuery || '').trim().toLowerCase();
+  if (!query) return true;
+
+  const nearbyCollege = String(hostel?.nearbyCollege || '').toLowerCase();
+  if (nearbyCollege.includes(query)) return true;
+
+  const haystack = [
+    hostel?.nearbyCollege,
+    hostel?.name,
+    hostel?.city,
+    hostel?.district,
+    hostel?.state,
+    hostel?.address,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+
+  if (haystack.includes(query)) return true;
+
+  const tokens = query.split(/[\s,./-]+/).filter(Boolean);
+  if (tokens.length === 0) return true;
+  return tokens.every((tok) => haystack.includes(tok));
+}
+
+/**
+ * Extract unique college/campus suggestions from verified hostels and quick hub pills.
+ */
+export function getCollegeSuggestions(hostels = [], extraCampusNames = []) {
+  const seen = new Set();
+  const list = [];
+
+  for (const h of hostels || []) {
+    const val = String(h?.nearbyCollege || '').trim();
+    if (val && !seen.has(val.toLowerCase())) {
+      seen.add(val.toLowerCase());
+      list.push(val);
+    }
+  }
+
+  for (const name of extraCampusNames || []) {
+    const val = String(name || '').trim();
+    if (val && !seen.has(val.toLowerCase())) {
+      seen.add(val.toLowerCase());
+      list.push(val);
+    }
+  }
+
+  return list;
+}
+
+/**
+ * Sort verified hostels by owner subscription priority, college relevance/proximity, then rating.
+ */
+export function sortHostelsBySubscriptionPriority(hostels, collegeQuery = '') {
+  const cq = String(collegeQuery || '').trim().toLowerCase();
   return [...(hostels || [])].sort((a, b) => {
     const rankDiff = getSubscriptionPriorityRank(b) - getSubscriptionPriorityRank(a);
     if (rankDiff !== 0) return rankDiff;
+    if (cq) {
+      const aDirect = String(a?.nearbyCollege || '').toLowerCase().includes(cq) ? 1 : 0;
+      const bDirect = String(b?.nearbyCollege || '').toLowerCase().includes(cq) ? 1 : 0;
+      if (bDirect !== aDirect) return bDirect - aDirect;
+      const distDiff = (Number(a?.distanceKm) || 99) - (Number(b?.distanceKm) || 99);
+      if (Math.abs(distDiff) > 0.05) return distDiff;
+    }
     const ratingDiff = (Number(b.rating) || 0) - (Number(a.rating) || 0);
     if (ratingDiff !== 0) return ratingDiff;
     return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
