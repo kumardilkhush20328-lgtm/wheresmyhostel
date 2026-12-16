@@ -219,6 +219,144 @@ export async function onRequestPost({ request, env }) {
       return jsonResponse({ ok: true, deletedIds });
     }
 
+    if (action === 'admin-seed-demo') {
+      const authorized = await verifyAdminRequest(request, env);
+      if (!authorized) {
+        return jsonResponse({ ok: false, error: 'Unauthorized: Valid Admin session required.' }, 401);
+      }
+      const demoUsers = Array.isArray(body.demoUsers) ? body.demoUsers : [];
+      const demoHostels = Array.isArray(body.demoHostels) ? body.demoHostels : [];
+      const demoReviews = Array.isArray(body.demoReviews) ? body.demoReviews : [];
+
+      for (const u of demoUsers) {
+        if (!String(u?.id || '').startsWith('demo-')) continue;
+        const hash = await hashPassword(crypto.randomUUID());
+        await env.DB.prepare(
+          `INSERT OR REPLACE INTO users (id, name, email, phone, whatsapp, password_hash, role, college, phone_verified, is_manager, verification_status, admin_feedback, favorites_json, documents_json, dpdp_consent, dpdp_consent_at, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, 1, ?, ?)`
+        )
+          .bind(
+            u.id,
+            u.name,
+            String(u.email || '').trim().toLowerCase(),
+            u.phone || '',
+            u.whatsapp || u.phone || '',
+            hash,
+            u.role,
+            u.college || '',
+            u.isManager ? 1 : 0,
+            u.verificationStatus || 'Verified',
+            u.adminFeedback || '',
+            JSON.stringify(u.favorites || []),
+            JSON.stringify(u.documents || {}),
+            u.dpdpConsentAt || new Date().toISOString(),
+            u.createdAt || new Date().toISOString().split('T')[0]
+          )
+          .run();
+      }
+
+      for (const h of demoHostels) {
+        if (!String(h?.id || '').startsWith('demo-')) continue;
+        await env.DB.prepare(
+          `INSERT OR REPLACE INTO hostels (
+            id, owner_id, owner_name, phone, whatsapp, email, name, type, state, district, city,
+            pincode, address, maps_url, coords_json, nearby_college, distance_km, total_seats, available_seats,
+            monthly_rent, security_deposit, mess_plan_type, food_charges, meal_type,
+            electricity_billing, electricity_unit_rate, electricity_fixed_charge,
+            curfew, video_tour_available, sharing_types_json, facilities_json, rules, description,
+            photos_json, verification_status, admin_rejection_reason, rating, review_count, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+          .bind(
+            h.id,
+            h.ownerId,
+            h.ownerName,
+            h.phone,
+            h.whatsapp || '',
+            h.email || '',
+            h.name,
+            h.type,
+            h.state,
+            h.district || '',
+            h.city,
+            String(h.pincode || '').replace(/\D/g, '').slice(0, 6),
+            h.address,
+            h.mapsUrl || '',
+            JSON.stringify({
+              x: h.coords?.x ?? 50,
+              y: h.coords?.y ?? 48,
+              listingPlan: h.listingPlan || 'Free Listing',
+              subscriptionStatus: h.subscriptionStatus || '',
+            }),
+            h.nearbyCollege,
+            Number(h.distanceKm) || 0.5,
+            Number(h.totalSeats) || 0,
+            Number(h.availableSeats) || 0,
+            Number(h.monthlyRent) || 0,
+            Number(h.securityDeposit) || 0,
+            h.messPlanType || 'Room + Food Included',
+            Number(h.foodCharges) || 0,
+            h.mealType || '',
+            h.electricityBilling || 'Separate Sub-Meter (Actual Units)',
+            Number(h.electricityUnitRate) || 0,
+            Number(h.electricityFixedCharge) || 0,
+            h.curfew || '',
+            h.videoTourAvailable ? 1 : 0,
+            JSON.stringify(h.sharingTypes || []),
+            JSON.stringify(h.facilities || []),
+            h.rules || '',
+            h.description || '',
+            JSON.stringify(h.photos || []),
+            h.verificationStatus || 'Verified',
+            h.adminRejectionReason || '',
+            Number(h.rating) || 4.8,
+            Number(h.reviewCount) || 0,
+            h.createdAt || new Date().toISOString().split('T')[0]
+          )
+          .run();
+      }
+
+      for (const r of demoReviews) {
+        if (!String(r?.id || '').startsWith('demo-')) continue;
+        await env.DB.prepare(
+          'INSERT OR REPLACE INTO reviews (id, hostel_id, student_name, college, rating, comment, date) VALUES (?, ?, ?, ?, ?, ?, ?)'
+        )
+          .bind(r.id, r.hostelId, r.studentName, r.college || '', Number(r.rating) || 5, r.comment, r.date)
+          .run();
+      }
+
+      await env.DB.prepare('INSERT INTO audit_logs (id, action, admin, timestamp) VALUES (?, ?, ?, ?)')
+        .bind(
+          `log-${Date.now()}`,
+          `Loaded ${demoHostels.length} Demo PGs & ${demoUsers.length} Demo IDs for pre-launch student search testing.`,
+          body.adminName || 'WheresMyHostel Admin',
+          new Date().toISOString()
+        )
+        .run();
+
+      return jsonResponse({ ok: true, hostelsCount: demoHostels.length, usersCount: demoUsers.length });
+    }
+
+    if (action === 'admin-clear-demo') {
+      const authorized = await verifyAdminRequest(request, env);
+      if (!authorized) {
+        return jsonResponse({ ok: false, error: 'Unauthorized: Valid Admin session required.' }, 401);
+      }
+      await env.DB.prepare("DELETE FROM enquiries WHERE hostel_id LIKE 'demo-%' OR student_id LIKE 'demo-%' OR owner_id LIKE 'demo-%'").run();
+      await env.DB.prepare("DELETE FROM reviews WHERE id LIKE 'demo-%' OR hostel_id LIKE 'demo-%'").run();
+      await env.DB.prepare("DELETE FROM hostels WHERE id LIKE 'demo-%'").run();
+      await env.DB.prepare("DELETE FROM users WHERE id LIKE 'demo-%'").run();
+      await env.DB.prepare('INSERT INTO audit_logs (id, action, admin, timestamp) VALUES (?, ?, ?, ?)')
+        .bind(
+          `log-${Date.now()}`,
+          'Deleted all Demo PG listings, Demo Student/Owner IDs, and related demo enquiries/reviews.',
+          body.adminName || 'WheresMyHostel Admin',
+          new Date().toISOString()
+        )
+        .run();
+      return jsonResponse({ ok: true });
+    }
+
     if (action === 'launch-reset') {
       const { adminEmail, adminPasskey, includeOwners = true } = body;
       const expectedPasskey = env.ADMIN_PASSKEY;

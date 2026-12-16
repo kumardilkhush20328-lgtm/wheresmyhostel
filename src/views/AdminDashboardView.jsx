@@ -67,6 +67,8 @@ export default function AdminDashboardView({
   onLogout,
   onDeleteUsers,
   onDeleteHostels,
+  onSeedDemo,
+  onClearDemo,
 }) {
   const [adminTab, setAdminTab] = useState('verification');
   const [rejectionReasons, setRejectionReasons] = useState({});
@@ -78,6 +80,10 @@ export default function AdminDashboardView({
   const [showResetPasskey, setShowResetPasskey] = useState(false);
   const [includeOwnersInReset, setIncludeOwnersInReset] = useState(true);
   const [resettingLaunch, setResettingLaunch] = useState(false);
+
+  const demoHostelsCount = hostels.filter((h) => String(h.id || '').startsWith('demo-')).length;
+  const demoUsersCount = users.filter((u) => String(u.id || '').startsWith('demo-')).length;
+  const hasDemoData = demoHostelsCount > 0 || demoUsersCount > 0;
 
   // Admin Login Form state
   const [gateEmail, setGateEmail] = useState('');
@@ -96,6 +102,7 @@ export default function AdminDashboardView({
   const [userSearch, setUserSearch] = useState('');
   const [selectedUserIds, setSelectedUserIds] = useState([]);
   const [deletingIds, setDeletingIds] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
   const [billPrefill, setBillPrefill] = useState({
     key: 'default',
     plan: 'Partner PGs / Hostels',
@@ -761,6 +768,45 @@ export default function AdminDashboardView({
             <strong>DPDP Rules Safeguards:</strong> {DPDP_INFO.auditLogRetention} • Breach notice{' '}
             {DPDP_INFO.breachNoticeWindow}.
           </div>
+          {onSeedDemo && (
+            <button
+              type="button"
+              disabled={demoLoading}
+              onClick={async () => {
+                setDemoLoading(true);
+                try {
+                  await onSeedDemo();
+                } catch (err) {
+                  showToast(err.message || 'Failed to load demo PGs.', 'error');
+                } finally {
+                  setDemoLoading(false);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold shadow-sm transition"
+            >
+              <span>{demoLoading ? 'Processing...' : 'Load 8 Demo PGs & IDs'}</span>
+            </button>
+          )}
+          {onClearDemo && hasDemoData && (
+            <button
+              type="button"
+              disabled={demoLoading}
+              onClick={async () => {
+                setDemoLoading(true);
+                try {
+                  await onClearDemo();
+                } catch (err) {
+                  showToast(err.message || 'Failed to clear demo data.', 'error');
+                } finally {
+                  setDemoLoading(false);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-extrabold shadow-sm transition"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Delete Demo IDs Only ({demoHostelsCount} PGs / {demoUsersCount} IDs)</span>
+            </button>
+          )}
           {onLogout && (
             <button
               type="button"
@@ -942,6 +988,36 @@ export default function AdminDashboardView({
               </span>
             </button>
           </div>
+        </div>
+      )}
+
+      {hasDemoData && (
+        <div className="bg-amber-50 border border-amber-300 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-950">
+          <div>
+            <strong>Demo Test Mode Active:</strong> {demoHostelsCount} Demo PG listing(s) and{' '}
+            {demoUsersCount} Demo User ID(s) (`demo-*`) are loaded for student search testing.
+            Delete them via <strong>Delete Demo IDs Only</strong> or{' '}
+            <strong>Jan 1 Launch Reset</strong> before going live.
+          </div>
+          {onClearDemo && (
+            <button
+              type="button"
+              disabled={demoLoading}
+              onClick={async () => {
+                setDemoLoading(true);
+                try {
+                  await onClearDemo();
+                } catch (err) {
+                  showToast(err.message || 'Failed to clear demo data.', 'error');
+                } finally {
+                  setDemoLoading(false);
+                }
+              }}
+              className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold shrink-0 transition"
+            >
+              Delete All Demo Data Now
+            </button>
+          )}
         </div>
       )}
 

@@ -500,6 +500,66 @@ export default function App() {
     showToast(`Deleted ${cleanIds.length} selected PG / Hostel listing(s).`);
   };
 
+  const handleAdminSeedDemo = async () => {
+    const { DEMO_PG_LISTINGS, DEMO_REVIEWS, DEMO_USERS } = await import('./data/demoSeedData');
+    if (isCloudSync) {
+      await cloudAuth({
+        action: 'admin-seed-demo',
+        demoUsers: DEMO_USERS,
+        demoHostels: DEMO_PG_LISTINGS,
+        demoReviews: DEMO_REVIEWS,
+        adminName: currentUser?.name || 'WheresMyHostel Admin',
+      });
+    }
+
+    const demoUserIds = new Set(DEMO_USERS.map((u) => u.id));
+    const demoHostelIds = new Set(DEMO_PG_LISTINGS.map((h) => h.id));
+    const demoReviewIds = new Set(DEMO_REVIEWS.map((r) => r.id));
+
+    setUsers((prev) => [...DEMO_USERS, ...prev.filter((u) => !demoUserIds.has(u.id))]);
+    setHostels((prev) => [...DEMO_PG_LISTINGS, ...prev.filter((h) => !demoHostelIds.has(h.id))]);
+    setReviews((prev) => [...DEMO_REVIEWS, ...prev.filter((r) => !demoReviewIds.has(r.id))]);
+    setAuditLogs((prev) => [
+      {
+        id: `log-${Date.now()}`,
+        action: `Loaded ${DEMO_PG_LISTINGS.length} Demo PGs & ${DEMO_USERS.length} Demo IDs for pre-launch student search testing.`,
+        admin: currentUser?.name || 'WheresMyHostel Admin',
+        timestamp: new Date().toLocaleString(),
+      },
+      ...prev,
+    ]);
+    showToast(
+      `Loaded ${DEMO_PG_LISTINGS.length} Demo PGs & ${DEMO_USERS.length} Demo Student/Owner IDs for testing!`
+    );
+  };
+
+  const handleAdminClearDemo = async () => {
+    if (isCloudSync) {
+      await cloudAuth({
+        action: 'admin-clear-demo',
+        adminName: currentUser?.name || 'WheresMyHostel Admin',
+      });
+    }
+
+    const isDemo = (id) => String(id || '').startsWith('demo-');
+    setEnquiries((prev) =>
+      prev.filter((e) => !isDemo(e.id) && !isDemo(e.hostelId) && !isDemo(e.studentId) && !isDemo(e.ownerId))
+    );
+    setReviews((prev) => prev.filter((r) => !isDemo(r.id) && !isDemo(r.hostelId)));
+    setHostels((prev) => prev.filter((h) => !isDemo(h.id)));
+    setUsers((prev) => prev.filter((u) => !isDemo(u.id)));
+    setAuditLogs((prev) => [
+      {
+        id: `log-${Date.now()}`,
+        action: 'Deleted all Demo PGs, Demo Student/Owner IDs, and demo reviews/enquiries.',
+        admin: currentUser?.name || 'WheresMyHostel Admin',
+        timestamp: new Date().toLocaleString(),
+      },
+      ...prev,
+    ]);
+    showToast('All Demo PG listings & Demo IDs deleted cleanly!');
+  };
+
   const handleSubmitEnquiry = async (enquiryPayload) => {
     const newEnquiry = {
       id: `enq-${Date.now()}`,
@@ -1036,6 +1096,8 @@ export default function App() {
             onLogout={handleLogout}
             onDeleteUsers={handleAdminDeleteUsers}
             onDeleteHostels={handleAdminDeleteHostels}
+            onSeedDemo={handleAdminSeedDemo}
+            onClearDemo={handleAdminClearDemo}
           />
         )}
         </Suspense>
