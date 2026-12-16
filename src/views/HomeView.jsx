@@ -8,6 +8,7 @@ import {
   MapPin,
   Search,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Star,
   ArrowRight,
@@ -70,6 +71,7 @@ export default function HomeView({
   onOpenLegal,
 }) {
   const [openFaqIdx, setOpenFaqIdx] = useState(0);
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
   const [contactSent, setContactSent] = useState(false);
   const [contactConsent, setContactConsent] = useState(false);
   const [contactForm, setContactForm] = useState({
@@ -137,54 +139,289 @@ export default function HomeView({
   return (
     <div className="space-y-24 pb-8">
       {/* HERO SECTION */}
-      <section className="relative bg-white-grid border-b border-slate-100 pt-10 pb-16 sm:pt-14 sm:pb-20 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto space-y-12">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            <div className="lg:col-span-7 space-y-6">
+      <section className="relative bg-white-grid border-b border-slate-100 pt-8 pb-12 sm:pt-12 sm:pb-16 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start lg:items-center">
+            <div className="lg:col-span-7 space-y-5">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
                 <span>{CONTACT_INFO.domain} • Document-Verified Student Housing</span>
               </div>
 
-              <h1 className="font-display text-3xl sm:text-5xl lg:text-[3.4rem] font-extrabold tracking-tight text-slate-900 leading-[1.1]">
+              <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.1]">
                 Find Your Verified Hostel Near Campus,{' '}
                 <span className="text-emerald-600">₹0 For Students.</span>
               </h1>
 
-              <p className="text-slate-600 text-base sm:text-lg max-w-xl leading-relaxed">
-                Enter your college name to see nearby verified PGs with distance, room rent &amp;
-                room type upfront. Sign in to unlock full room details — ₹0 fee for students always.
+              <p className="text-slate-600 text-sm sm:text-lg max-w-xl leading-relaxed">
+                Just enter your college name to see nearby verified PGs with distance, room rent &amp;
+                room type upfront. Sign in to unlock full details.
               </p>
 
-              {/* Quick Campus Hub Pills */}
-              <div className="space-y-2">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                  Explore Major Student Hubs
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {QUICK_CAMPUS_PILLS.map((pill) => (
-                    <button
-                      key={pill.label}
-                      type="button"
-                      onClick={() => onSelectCity(pill.city, pill.district, pill.state)}
-                      className="px-3 py-1.5 rounded-full bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-xs font-semibold text-slate-700 hover:text-emerald-800 transition shadow-sm"
-                    >
-                      {pill.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Primary Student CTA */}
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={onSearchSubmit}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm transition shadow-sm"
+              {/* Simple Single College Search Bar — Right Above the Fold */}
+              <div className="bg-white border-2 border-emerald-200 rounded-3xl p-4 sm:p-5 shadow-elevated space-y-3.5">
+                <label
+                  htmlFor="home-college-input"
+                  className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-800"
                 >
-                  <Search className="w-4 h-4" />
-                  <span>Browse Hostels by College</span>
-                </button>
+                  <GraduationCap className="w-4 h-4 text-emerald-700" />
+                  <span>Search PGs by College / Coaching Name</span>
+                </label>
+
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <div className="relative flex-1">
+                    <Search className="w-4 h-4 text-emerald-700 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      id="home-college-input"
+                      type="text"
+                      list="wmh-home-college-list"
+                      value={searchCollege}
+                      onChange={(e) => setSearchCollege(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') onSearchSubmit();
+                      }}
+                      placeholder="Type your college name (e.g. IIT Delhi, IISER Kalyani, Allen Kota...)"
+                      className="w-full pl-10 pr-9 py-3.5 rounded-2xl bg-emerald-50/40 border-2 border-emerald-200 focus:bg-white focus:border-emerald-600 text-sm sm:text-base font-medium text-slate-900 placeholder-slate-500 focus:outline-none transition"
+                    />
+                    {searchCollege && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchCollege('')}
+                        aria-label="Clear college name"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 transition"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    )}
+                    <datalist id="wmh-home-college-list">
+                      {collegeSuggestions.map((collegeName) => (
+                        <option key={collegeName} value={collegeName} />
+                      ))}
+                    </datalist>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={onSearchSubmit}
+                    className="px-6 py-3.5 rounded-2xl bg-slate-900 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-sm flex items-center justify-center gap-2 transition shrink-0"
+                  >
+                    <Search className="w-4 h-4" />
+                    <span>Search PGs</span>
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                  {searchCollege.trim() ? (
+                    <div className="flex flex-wrap items-center gap-3 text-xs">
+                      <span className="font-semibold text-emerald-800">
+                        Showing <strong>{homeMatchingHostels.length}</strong> verified PG(s) near
+                        &ldquo;{searchCollege.trim()}&rdquo;
+                      </span>
+                      <button
+                        type="button"
+                        onClick={onSearchSubmit}
+                        className="font-bold text-emerald-700 hover:underline inline-flex items-center gap-1"
+                      >
+                        <span>Open Full Grid</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    collegeSuggestions.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span className="font-bold text-slate-600 mr-0.5">Try:</span>
+                        {collegeSuggestions.slice(0, 4).map((collegeName) => (
+                          <button
+                            key={collegeName}
+                            type="button"
+                            onClick={() => setSearchCollege(collegeName)}
+                            className="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-slate-700 hover:text-emerald-800 font-semibold transition"
+                          >
+                            {collegeName}
+                          </button>
+                        ))}
+                      </div>
+                    )
+                  )}
+
+                  <button
+                    type="button"
+                    aria-expanded={showMoreFilters}
+                    onClick={() => setShowMoreFilters((prev) => !prev)}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-emerald-700 transition ml-auto"
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5" />
+                    <span>
+                      {showMoreFilters ? 'Hide Filters' : 'More Filters (City / PIN / Rent)'}
+                    </span>
+                    {showMoreFilters ? (
+                      <ChevronUp className="w-3.5 h-3.5" />
+                    ) : (
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                </div>
+
+                {showMoreFilters && (
+                  <div className="pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                    <div>
+                      <label
+                        htmlFor="home-state-select"
+                        className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+                      >
+                        State / UT (Optional)
+                      </label>
+                      <select
+                        id="home-state-select"
+                        value={searchState}
+                        onChange={(e) => handleStateChange(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-sm text-slate-900 focus:outline-none transition"
+                      >
+                        <StateSelectOptions emptyLabel="All States & UTs" />
+                      </select>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="home-district-select"
+                        className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+                      >
+                        District (Optional)
+                      </label>
+                      <select
+                        id="home-district-select"
+                        value={searchDistrict}
+                        onChange={(e) => handleDistrictChange(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-sm text-slate-900 focus:outline-none transition"
+                      >
+                        <DistrictSelectOptions
+                          stateName={searchState}
+                          emptyLabel={
+                            searchState ? `All Districts in ${searchState}` : 'All Districts'
+                          }
+                        />
+                      </select>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="home-city-select"
+                        className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+                      >
+                        City / Town (Optional)
+                      </label>
+                      <select
+                        id="home-city-select"
+                        value={searchCity}
+                        onChange={(e) => {
+                          const nextCity = e.target.value;
+                          setSearchCity(nextCity);
+                          if (nextCity) {
+                            const match = getCitiesForState(searchState).find(
+                              (c) => c.name === nextCity
+                            );
+                            if (match) {
+                              if (!searchState) setSearchState(match.state);
+                              if (!searchDistrict && match.district) {
+                                setSearchDistrict(match.district);
+                              }
+                            }
+                          }
+                        }}
+                        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-sm text-slate-900 focus:outline-none transition"
+                      >
+                        <CitySelectOptions
+                          stateName={searchState}
+                          districtName={searchDistrict}
+                          emptyLabel={
+                            searchDistrict
+                              ? `All Cities in ${searchDistrict}`
+                              : searchState
+                              ? `All Cities in ${searchState}`
+                              : 'All Cities in India'
+                          }
+                        />
+                      </select>
+                    </div>
+
+                    <div>
+                      <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                        Hostel Type
+                      </span>
+                      <div className="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl">
+                        {['All', 'Boys', 'Girls', 'Unisex'].map((t) => (
+                          <button
+                            key={t}
+                            type="button"
+                            onClick={() => setFilterType(t)}
+                            className={`py-1.5 rounded-lg text-xs font-bold transition ${
+                              filterType === t
+                                ? 'bg-white text-slate-900 shadow-sm'
+                                : 'text-slate-600 hover:text-slate-900'
+                            }`}
+                          >
+                            {t}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="home-pincode-input"
+                        className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+                      >
+                        PIN Code (Optional)
+                      </label>
+                      <input
+                        id="home-pincode-input"
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={searchPincode}
+                        onChange={(e) =>
+                          setSearchPincode(e.target.value.replace(/\D/g, '').slice(0, 6))
+                        }
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') onSearchSubmit();
+                        }}
+                        placeholder="e.g. 741235 / 110001"
+                        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-sm text-slate-900 placeholder-slate-500 focus:outline-none transition tabular-nums"
+                      />
+                      {pinHint && (
+                        <div className="text-[10px] font-semibold text-emerald-700 mt-1 truncate">
+                          {pinHint.exact
+                            ? `PIN matches ${pinHint.city}, ${pinHint.state}`
+                            : `Region: ${pinHint.state} (${pinHint.city} area)`}
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between text-[11px] mb-1.5">
+                        <label
+                          htmlFor="home-budget-slider"
+                          className="font-bold uppercase tracking-wider text-slate-600"
+                        >
+                          Max Room Rent
+                        </label>
+                        <span className="text-emerald-700 font-extrabold text-xs tabular-nums">
+                          {formatINR(maxBudget)} / mo
+                        </span>
+                      </div>
+                      <input
+                        id="home-budget-slider"
+                        type="range"
+                        min={3000}
+                        max={25000}
+                        step={500}
+                        value={maxBudget}
+                        onChange={(e) => setMaxBudget(Number(e.target.value))}
+                        className="w-full wmh-slider cursor-pointer mt-2"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -192,301 +429,6 @@ export default function HomeView({
               <HeroGraphic totalVerifiedCount={approvedHostels.length} />
             </div>
           </div>
-
-          {/* Search Bar — College Name Primary Keyword Search */}
-          <div className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-7 shadow-elevated space-y-5">
-            <div className="pb-5 border-b border-slate-100 space-y-3">
-              <label
-                htmlFor="home-college-input"
-                className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-800"
-              >
-                <GraduationCap className="w-4 h-4 text-emerald-700" />
-                <span>Search PGs by College / Coaching Name (Main Keyword)</span>
-              </label>
-
-              <div className="flex flex-col sm:flex-row gap-3">
-                <div className="relative flex-1">
-                  <Search className="w-4 h-4 text-emerald-700 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    id="home-college-input"
-                    type="text"
-                    list="wmh-home-college-list"
-                    value={searchCollege}
-                    onChange={(e) => setSearchCollege(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') onSearchSubmit();
-                    }}
-                    placeholder="Enter your college name (e.g. IIT Delhi, IISER Kalyani, Allen Kota, DU...)"
-                    className="w-full pl-10 pr-9 py-3.5 rounded-2xl bg-emerald-50/40 border-2 border-emerald-200 focus:bg-white focus:border-emerald-600 text-sm sm:text-base font-medium text-slate-900 placeholder-slate-500 focus:outline-none transition"
-                  />
-                  {searchCollege && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchCollege('')}
-                      aria-label="Clear college name"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 transition"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  )}
-                  <datalist id="wmh-home-college-list">
-                    {collegeSuggestions.map((collegeName) => (
-                      <option key={collegeName} value={collegeName} />
-                    ))}
-                  </datalist>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={onSearchSubmit}
-                  className="px-7 py-3.5 rounded-2xl bg-slate-900 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-sm flex items-center justify-center gap-2 transition shrink-0"
-                >
-                  <Search className="w-4 h-4" />
-                  <span>Find PGs Near College</span>
-                </button>
-              </div>
-
-              {searchCollege.trim() ? (
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold text-emerald-800">
-                    Showing <strong>{homeMatchingHostels.length}</strong> verified PG(s) matching
-                    &ldquo;{searchCollege.trim()}&rdquo; — select a PG and sign in for full details.
-                  </span>
-                  <button
-                    type="button"
-                    onClick={onSearchSubmit}
-                    className="font-bold text-emerald-700 hover:underline inline-flex items-center gap-1"
-                  >
-                    <span>Open Full Results Grid</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ) : (
-                collegeSuggestions.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                    <span className="font-bold text-slate-600 mr-1">Popular Colleges:</span>
-                    {collegeSuggestions.slice(0, 6).map((collegeName) => (
-                      <button
-                        key={collegeName}
-                        type="button"
-                        onClick={() => setSearchCollege(collegeName)}
-                        className="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-slate-700 hover:text-emerald-800 font-semibold transition"
-                      >
-                        {collegeName}
-                      </button>
-                    ))}
-                  </div>
-                )
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div>
-                <label
-                  htmlFor="home-state-select"
-                  className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
-                >
-                  State / UT (Optional)
-                </label>
-                <select
-                  id="home-state-select"
-                  value={searchState}
-                  onChange={(e) => handleStateChange(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-sm text-slate-900 focus:outline-none transition"
-                >
-                  <StateSelectOptions emptyLabel="All States & UTs" />
-                </select>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="home-district-select"
-                  className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
-                >
-                  District (Optional)
-                </label>
-                <select
-                  id="home-district-select"
-                  value={searchDistrict}
-                  onChange={(e) => handleDistrictChange(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-sm text-slate-900 focus:outline-none transition"
-                >
-                  <DistrictSelectOptions
-                    stateName={searchState}
-                    emptyLabel={searchState ? `All Districts in ${searchState}` : 'All Districts'}
-                  />
-                </select>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="home-city-select"
-                  className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
-                >
-                  City / Town (Optional)
-                </label>
-                <select
-                  id="home-city-select"
-                  value={searchCity}
-                  onChange={(e) => {
-                    const nextCity = e.target.value;
-                    setSearchCity(nextCity);
-                    if (nextCity) {
-                      const match = getCitiesForState(searchState).find(
-                        (c) => c.name === nextCity
-                      );
-                      if (match) {
-                        if (!searchState) setSearchState(match.state);
-                        if (!searchDistrict && match.district) setSearchDistrict(match.district);
-                      }
-                    }
-                  }}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-sm text-slate-900 focus:outline-none transition"
-                >
-                  <CitySelectOptions
-                    stateName={searchState}
-                    districtName={searchDistrict}
-                    emptyLabel={
-                      searchDistrict
-                        ? `All Cities in ${searchDistrict}`
-                        : searchState
-                        ? `All Cities in ${searchState}`
-                        : 'All Cities in India'
-                    }
-                  />
-                </select>
-              </div>
-
-              <div>
-                <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                  Hostel Type
-                </span>
-                <div className="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl">
-                  {['All', 'Boys', 'Girls', 'Unisex'].map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => setFilterType(t)}
-                      className={`py-2 rounded-lg text-xs font-bold transition ${
-                        filterType === t
-                          ? 'bg-white text-slate-900 shadow-sm'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="home-pincode-input"
-                  className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5"
-                >
-                  PIN Code (Optional)
-                </label>
-                <input
-                  id="home-pincode-input"
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={searchPincode}
-                  onChange={(e) => setSearchPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') onSearchSubmit();
-                  }}
-                  placeholder="e.g. 741235 / 110001"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-sm text-slate-900 placeholder-slate-500 focus:outline-none transition tabular-nums"
-                />
-                {pinHint && (
-                  <div className="text-[10px] font-semibold text-emerald-700 mt-1 truncate">
-                    {pinHint.exact
-                      ? `PIN matches ${pinHint.city}, ${pinHint.state}`
-                      : `Region: ${pinHint.state} (${pinHint.city} area)`}
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between text-[11px] mb-1.5">
-                  <label
-                    htmlFor="home-budget-slider"
-                    className="font-bold uppercase tracking-wider text-slate-600"
-                  >
-                    Max Room Rent
-                  </label>
-                  <span className="text-emerald-700 font-extrabold text-xs tabular-nums">
-                    {formatINR(maxBudget)} / mo
-                  </span>
-                </div>
-                <input
-                  id="home-budget-slider"
-                  type="range"
-                  min={3000}
-                  max={25000}
-                  step={500}
-                  value={maxBudget}
-                  onChange={(e) => setMaxBudget(Number(e.target.value))}
-                  className="w-full wmh-slider cursor-pointer mt-2"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* POPULAR STUDENT LOCATIONS */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-3">
-          <div>
-            <span className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-              Major Education Hubs
-            </span>
-            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
-              Student Locations Across India
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onSearchSubmit}
-            className="text-sm font-bold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1.5"
-          >
-            <span>Explore Directory</span>
-            <ExternalLink className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {POPULAR_CITIES.map((loc) => {
-            const liveCount = approvedHostels.filter(
-              (h) => h.city.toLowerCase() === loc.city.toLowerCase()
-            ).length;
-            return (
-              <button
-                key={loc.city}
-                type="button"
-                onClick={() => onSelectCity(loc.city, loc.district, loc.state)}
-                className="group text-left p-5 rounded-2xl bg-white hover:bg-emerald-50/40 border border-slate-200 hover:border-emerald-400 transition-all shadow-soft hover:shadow-card flex items-center justify-between gap-3"
-              >
-                <div className="space-y-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <MapPin className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 group-hover:text-emerald-700 transition">
-                      {loc.city}
-                    </h3>
-                    <span className="text-xs text-slate-600 truncate">
-                      ({loc.district}, {loc.state})
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 truncate">{loc.hub}</p>
-                </div>
-                <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold shrink-0">
-                  {liveCount > 0 ? `${liveCount} Live` : 'Explore'}
-                </span>
-              </button>
-            );
-          })}
         </div>
       </section>
 
@@ -588,6 +530,60 @@ export default function HomeView({
             ))}
           </div>
         )}
+      </section>
+
+      {/* POPULAR STUDENT LOCATIONS */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-3">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-widest text-emerald-700">
+              Major Education Hubs
+            </span>
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+              Student Locations Across India
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onSearchSubmit}
+            className="text-sm font-bold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1.5"
+          >
+            <span>Explore Directory</span>
+            <ExternalLink className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {POPULAR_CITIES.map((loc) => {
+            const liveCount = approvedHostels.filter(
+              (h) => h.city.toLowerCase() === loc.city.toLowerCase()
+            ).length;
+            return (
+              <button
+                key={loc.city}
+                type="button"
+                onClick={() => onSelectCity(loc.city, loc.district, loc.state)}
+                className="group text-left p-5 rounded-2xl bg-white hover:bg-emerald-50/40 border border-slate-200 hover:border-emerald-400 transition-all shadow-soft hover:shadow-card flex items-center justify-between gap-3"
+              >
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <MapPin className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 group-hover:text-emerald-700 transition">
+                      {loc.city}
+                    </h3>
+                    <span className="text-xs text-slate-600 truncate">
+                      ({loc.district}, {loc.state})
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 truncate">{loc.hub}</p>
+                </div>
+                <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold shrink-0">
+                  {liveCount > 0 ? `${liveCount} Live` : 'Explore'}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </section>
 
       {/* MODERN BENTO TRUST SECTION */}

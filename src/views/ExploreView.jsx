@@ -1,5 +1,16 @@
-import React from 'react';
-import { ArrowUpDown, GraduationCap, Lock, MapPin, Search, LayoutGrid, X } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  ArrowUpDown,
+  ChevronDown,
+  ChevronUp,
+  GraduationCap,
+  Lock,
+  MapPin,
+  Search,
+  LayoutGrid,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import IndiaHubMap from '../assets/illustrations/IndiaHubMap';
 import HostelCard from '../components/hostels/HostelCard';
 import HostelFilters from '../components/hostels/HostelFilters';
@@ -43,6 +54,8 @@ export default function ExploreView({
   onToggleCompare,
   onResetFilters,
 }) {
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
+
   const activeFilterChips = [
     searchState && { label: `State: ${searchState}`, clear: () => setSearchState('') },
     searchCity && { label: `City: ${searchCity}`, clear: () => setSearchCity('') },
@@ -128,6 +141,26 @@ export default function ExploreView({
               <span>Map View</span>
             </button>
           </div>
+
+          <button
+            type="button"
+            aria-expanded={showMobileFilters}
+            onClick={() => setShowMobileFilters((prev) => !prev)}
+            className="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-emerald-300 text-xs font-bold text-slate-800 shadow-sm transition"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-600" />
+            <span>{showMobileFilters ? 'Hide Filters' : 'Filters'}</span>
+            {activeFilterChips.length > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold tabular-nums">
+                {activeFilterChips.length}
+              </span>
+            )}
+            {showMobileFilters ? (
+              <ChevronUp className="w-3.5 h-3.5 text-slate-500" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+            )}
+          </button>
         </div>
       </div>
 
@@ -199,7 +232,7 @@ export default function ExploreView({
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        <div className="lg:col-span-1">
+        <div className={showMobileFilters ? 'lg:col-span-1' : 'hidden lg:block lg:col-span-1'}>
           <HostelFilters
             searchState={searchState}
             setSearchState={setSearchState}
