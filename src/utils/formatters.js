@@ -207,6 +207,7 @@ export function matchesCollegeKeyword(hostel, rawQuery) {
     hostel?.city,
     hostel?.district,
     hostel?.state,
+    hostel?.pincode,
     hostel?.address,
   ]
     .filter(Boolean)

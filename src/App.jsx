@@ -92,18 +92,35 @@ function upsertMetaTag(attrName, attrValue, content) {
 }
 
 function getInitialViewFromHash() {
-  if (window.location.hash && HASH_TO_VIEW[window.location.hash]) {
-    return HASH_TO_VIEW[window.location.hash];
+  if (window.location.hash) {
+    const cleanSlug = window.location.hash
+      .trim()
+      .split('?')[0]
+      .toLowerCase()
+      .replace(/^#\/*/, '')
+      .replace(/\/+$/, '');
+    if (!cleanSlug) return 'home';
+    const canonicalHash = `#/${cleanSlug}`;
+    if (HASH_TO_VIEW[canonicalHash]) {
+      return HASH_TO_VIEW[canonicalHash];
+    }
   }
-  const normalizedPath = window.location.pathname
-    .replace(/^\/wheresmyhostel(?=\/|$)/i, '')
-    .replace(/\/+$/, '') || '/';
+  const normalizedPath =
+    window.location.pathname
+      .replace(/^\/wheresmyhostel(?=\/|$)/i, '')
+      .split('?')[0]
+      .toLowerCase()
+      .replace(/\/+$/, '') || '/';
   if (
     window.location.pathname.length > 1 &&
     window.location.pathname.endsWith('/') &&
     PATH_TO_VIEW[normalizedPath]
   ) {
-    window.history.replaceState(null, '', `${normalizedPath}${window.location.search}${window.location.hash}`);
+    window.history.replaceState(
+      null,
+      '',
+      `${normalizedPath}${window.location.search}${window.location.hash}`
+    );
   }
   return PATH_TO_VIEW[normalizedPath] || 'home';
 }
@@ -923,8 +940,11 @@ export default function App() {
         }}
         onOpenFeedback={() => setFeedbackModalOpen(true)}
         onLogout={handleLogout}
-        quickQuery={quickQuery}
-        onQuickSearch={setQuickQuery}
+        quickQuery={searchCollege}
+        onQuickSearch={(val) => {
+          setSearchCollege(val);
+          if (quickQuery) setQuickQuery('');
+        }}
       />
 
       <main className="flex-1">
