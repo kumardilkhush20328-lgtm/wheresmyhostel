@@ -1,10 +1,10 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-// Using relative base './' ensures smooth deployment across localhost,
-// GitHub Pages subpaths (username.github.io/wheresmyhostel/), and custom domains (wheresmyhostel.com).
+// Root base '/' guarantees clean asset resolution across clean URLs (/explore, /explore/, /for-owners/)
+// on custom domains (wheresmyhostel.com), Cloudflare Pages (.pages.dev), and localhost.
 export default defineConfig({
-  base: './',
+  base: '/',
   plugins: [react()],
   build: {
     rollupOptions: {

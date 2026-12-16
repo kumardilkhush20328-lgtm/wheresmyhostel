@@ -1,4 +1,8 @@
 User-agent: *
 Allow: /
+Allow: /explore
+Allow: /for-owners
+Disallow: /admin
+Disallow: /api/
 
 Sitemap: https://wheresmyhostel.com/sitemap.xml

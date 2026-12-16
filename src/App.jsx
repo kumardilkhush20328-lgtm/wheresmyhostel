@@ -22,25 +22,55 @@ import { matchesCollegeKeyword, sortHostelsBySubscriptionPriority } from './util
 purgeLegacyStorage();
 
 import Toast from './components/common/Toast';
+import RouteErrorBoundary from './components/common/RouteErrorBoundary';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import CompareFloatingBar from './components/layout/CompareFloatingBar';
 
 import HomeView from './views/HomeView';
+import ExploreView from './views/ExploreView';
 import { OWNER_PAGE_SEO } from './config/ownerOfferConfig';
 import { CONTACT_INFO } from './data/mockData';
 
-const ExploreView = lazy(() => import('./views/ExploreView'));
-const ForOwnersView = lazy(() => import('./views/ForOwnersView'));
-const StudentDashboardView = lazy(() => import('./views/StudentDashboardView'));
-const OwnerDashboardView = lazy(() => import('./views/OwnerDashboardView'));
-const AdminDashboardView = lazy(() => import('./views/AdminDashboardView'));
+const RETRY_KEY = 'wmh_chunk_reload_once';
 
-const HostelDetailsModal = lazy(() => import('./components/hostels/HostelDetailsModal'));
-const CompareModal = lazy(() => import('./components/hostels/CompareModal'));
-const AuthModal = lazy(() => import('./components/modals/AuthModal'));
-const FeedbackModal = lazy(() => import('./components/modals/FeedbackModal'));
-const LegalModal = lazy(() => import('./components/modals/LegalModal'));
+function lazyWithRetry(importer) {
+  return lazy(async () => {
+    try {
+      const mod = await importer();
+      try {
+        window.sessionStorage.removeItem(RETRY_KEY);
+      } catch {
+        // Ignore private browsing storage restriction
+      }
+      return mod;
+    } catch (err) {
+      let alreadyRetried = false;
+      try {
+        alreadyRetried = window.sessionStorage.getItem(RETRY_KEY) === '1';
+        if (!alreadyRetried) window.sessionStorage.setItem(RETRY_KEY, '1');
+      } catch {
+        alreadyRetried = true;
+      }
+      if (!alreadyRetried) {
+        window.location.reload();
+        return new Promise(() => {});
+      }
+      throw err;
+    }
+  });
+}
+
+const ForOwnersView = lazyWithRetry(() => import('./views/ForOwnersView'));
+const StudentDashboardView = lazyWithRetry(() => import('./views/StudentDashboardView'));
+const OwnerDashboardView = lazyWithRetry(() => import('./views/OwnerDashboardView'));
+const AdminDashboardView = lazyWithRetry(() => import('./views/AdminDashboardView'));
+
+const HostelDetailsModal = lazyWithRetry(() => import('./components/hostels/HostelDetailsModal'));
+const CompareModal = lazyWithRetry(() => import('./components/hostels/CompareModal'));
+const AuthModal = lazyWithRetry(() => import('./components/modals/AuthModal'));
+const FeedbackModal = lazyWithRetry(() => import('./components/modals/FeedbackModal'));
+const LegalModal = lazyWithRetry(() => import('./components/modals/LegalModal'));
 
 const HASH_TO_VIEW = {
   '#/': 'home',
@@ -948,13 +978,14 @@ export default function App() {
       />
 
       <main className="flex-1">
-        <Suspense
-          fallback={
-            <div className="max-w-7xl mx-auto px-4 py-16 text-center text-sm font-semibold text-slate-600">
-              Loading page...
-            </div>
-          }
-        >
+        <RouteErrorBoundary onResetHome={() => navigateTo('home')}>
+          <Suspense
+            fallback={
+              <div className="max-w-7xl mx-auto px-4 py-16 text-center text-sm font-semibold text-slate-600">
+                Loading page...
+              </div>
+            }
+          >
           {activeView === 'home' && (
           <HomeView
             approvedHostels={approvedHostels}
@@ -1120,7 +1151,8 @@ export default function App() {
             onClearDemo={handleAdminClearDemo}
           />
         )}
-        </Suspense>
+          </Suspense>
+        </RouteErrorBoundary>
       </main>
 
       <CompareFloatingBar
