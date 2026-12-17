@@ -174,3 +174,40 @@ export function mapHostelRow(row) {
     createdAt: row.created_at,
   };
 }
+
+const CHAT_PREFIX = '__WMH_CHAT__:';
+
+export function containsOffPlatformContact(rawText) {
+  const text = String(rawText || '').trim();
+  if (!text) return false;
+  const compactDigits = text.replace(/[\s\-().+]/g, '');
+  if (/(?:91)?[6-9]\d{9}/.test(compactDigits)) return true;
+  if (/\d{10,}/.test(compactDigits)) return true;
+  if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(text)) return true;
+  if (/(wa\.me|whatsapp\.com|t\.me|telegram\.me)/i.test(text)) return true;
+  return false;
+}
+
+export function parseEnquiryReplyField(rawReply) {
+  const raw = String(rawReply || '');
+  if (raw.startsWith(CHAT_PREFIX)) {
+    const parsed = safeJsonParse(raw.slice(CHAT_PREFIX.length), null);
+    if (parsed && typeof parsed === 'object') {
+      return {
+        outcome: String(parsed.outcome || ''),
+        messages: Array.isArray(parsed.messages) ? parsed.messages : [],
+      };
+    }
+  }
+  return {
+    outcome: raw.trim(),
+    messages: [],
+  };
+}
+
+export function serializeEnquiryReplyField({ outcome = '', messages = [] }) {
+  return `${CHAT_PREFIX}${JSON.stringify({
+    outcome: String(outcome || '').trim(),
+    messages,
+  })}`;
+}

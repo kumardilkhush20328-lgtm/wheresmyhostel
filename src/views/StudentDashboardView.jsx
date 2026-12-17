@@ -3,6 +3,7 @@ import { Heart, Calendar, Compass } from 'lucide-react';
 import HostelCard from '../components/hostels/HostelCard';
 import EmptyState from '../components/common/EmptyState';
 import DpdpPrivacyPanel from '../components/common/DpdpPrivacyPanel';
+import QueryChatBox from '../components/common/QueryChatBox';
 
 export default function StudentDashboardView({
   currentUser,
@@ -19,6 +20,8 @@ export default function StudentDashboardView({
   onSubmitGrievance,
   onOpenLegal,
   showToast,
+  onSendQueryChat,
+  onRefreshQueries,
 }) {
   if (!currentUser || currentUser.role !== 'student') {
     return (
@@ -83,7 +86,12 @@ export default function StudentDashboardView({
                     className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
                       ['Approved', 'Confirmed', 'Seat Confirmed'].includes(enq.status)
                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : ['Team Contacted', 'Visit Scheduled', 'Alternative Offered'].includes(enq.status)
+                        : [
+                            'PG Replied',
+                            'Team Contacted',
+                            'Visit Scheduled',
+                            'Alternative Offered',
+                          ].includes(enq.status)
                         ? 'bg-sky-50 text-sky-700 border-sky-200'
                         : ['Declined', 'Closed / Unavailable'].includes(enq.status)
                         ? 'bg-rose-50 text-rose-700 border-rose-200'
@@ -108,11 +116,14 @@ export default function StudentDashboardView({
                 <p className="text-xs text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-100">
                   “{enq.message}”
                 </p>
-                {enq.ownerReply && (
-                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
-                    <strong>What You Got / Team Update:</strong> {enq.ownerReply}
-                  </div>
-                )}
+                <QueryChatBox
+                  enquiry={enq}
+                  viewerRole="student"
+                  onSendMessage={onSendQueryChat}
+                  onRefreshChat={onRefreshQueries}
+                  showToast={showToast}
+                  compact
+                />
               </div>
             ))}
           </div>

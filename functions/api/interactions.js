@@ -1,4 +1,10 @@
-import { jsonResponse, verifyAdminRequest } from './_utils';
+import {
+  containsOffPlatformContact,
+  jsonResponse,
+  parseEnquiryReplyField,
+  serializeEnquiryReplyField,
+  verifyAdminRequest,
+} from './_utils';
 
 export async function onRequestPost({ request, env }) {
   if (!env?.DB) {
@@ -9,6 +15,16 @@ export async function onRequestPost({ request, env }) {
     const body = await request.json();
     const { type } = body;
 
+    if (['enquiry-delete', 'chat-delete', 'delete-enquiry'].includes(type)) {
+      return jsonResponse(
+        {
+          ok: false,
+          error: 'Queries and on-website chat history cannot be deleted by students or hostel owners.',
+        },
+        403
+      );
+    }
+
     if (['feedback-resolve', 'contact-resolve', 'subscription-update'].includes(type)) {
       const isAdmin = await verifyAdminRequest(request, env);
       if (!isAdmin) {
@@ -18,6 +34,16 @@ export async function onRequestPost({ request, env }) {
 
     if (type === 'enquiry-create') {
       const e = body.enquiry;
+      if (containsOffPlatformContact(e?.message)) {
+        return jsonResponse(
+          {
+            ok: false,
+            error:
+              'Please keep all queries inside WheresMyHostel.com — phone numbers, emails, and WhatsApp links are blocked inside query notes.',
+          },
+          400
+        );
+      }
       await env.DB.prepare(
         `INSERT INTO enquiries (id, hostel_id, hostel_name, owner_id, student_id, student_name, student_phone, sharing_preference, visit_type, move_in_date, message, status, owner_reply, dpdp_consent, dpdp_consent_at, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
@@ -44,16 +70,130 @@ export async function onRequestPost({ request, env }) {
       return jsonResponse({ ok: true });
     }
 
+    if (type === 'enquiry-chat') {
+      const { enquiryId, senderRole, senderName, userId, text, adminName } = body;
+      const cleanText = String(text || '').trim();
+      if (!enquiryId || !cleanText || !['student', 'owner', 'admin'].includes(senderRole)) {
+        return jsonResponse({ ok: false, error: 'Valid enquiry ID, role, and message text required.' }, 400);
+      }
+
+      const existing = await env.DB.prepare('SELECT * FROM enquiries WHERE id = ?')
+        .bind(enquiryId)
+        .first();
+      if (!existing) {
+        return jsonResponse({ ok: false, error: 'Query not found.' }, 404);
+      }
+
+      if (senderRole === 'admin') {
+        const isAdmin = await verifyAdminRequest(request, env);
+        if (!isAdmin) {
+          return jsonResponse({ ok: false, error: 'Admin sign-in required.' }, 401);
+        }
+      } else {
+        if (senderRole === 'student' && existing.student_id !== userId) {
+          return jsonResponse({ ok: false, error: 'Unauthorized student chat attempt.' }, 403);
+        }
+        if (senderRole === 'owner' && existing.owner_id !== userId) {
+          return jsonResponse({ ok: false, error: 'Unauthorized owner chat attempt.' }, 403);
+        }
+        if (containsOffPlatformContact(cleanText)) {
+          return jsonResponse(
+            {
+              ok: false,
+              error:
+                'All PG & Student chat stays on WheresMyHostel.com only. Phone numbers, emails, and external chat links are blocked.',
+            },
+            400
+          );
+        }
+      }
+
+      const parsed = parseEnquiryReplyField(existing.owner_reply);
+      const nextMessages = [
+        ...parsed.messages,
+        {
+          id: `msg-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`,
+          senderRole,
+          senderName:
+            senderRole === 'admin'
+              ? adminName || 'WheresMyHostel Team'
+              : String(senderName || (senderRole === 'owner' ? 'PG / Hostel' : 'Student')),
+          text: cleanText,
+          timestamp: new Date().toISOString(),
+        },
+      ];
+      const nextSerialized = serializeEnquiryReplyField({
+        outcome: parsed.outcome,
+        messages: nextMessages,
+      });
+
+      let nextStatus = existing.status || 'Pending';
+      if (nextStatus === 'Pending' && senderRole === 'owner') nextStatus = 'PG Replied';
+      if (nextStatus === 'Pending' && senderRole === 'admin') nextStatus = 'Team Contacted';
+
+      await env.DB.prepare('UPDATE enquiries SET status = ?, owner_reply = ? WHERE id = ?')
+        .bind(nextStatus, nextSerialized, enquiryId)
+        .run();
+
+      if (senderRole === 'admin') {
+        await env.DB.prepare('INSERT INTO audit_logs (id, action, admin, timestamp) VALUES (?, ?, ?, ?)')
+          .bind(
+            `log-${Date.now()}`,
+            `Team replied in query chat (${enquiryId}): ${cleanText.slice(0, 140)}`,
+            adminName || 'WheresMyHostel Admin',
+            new Date().toISOString()
+          )
+          .run();
+      }
+
+      return jsonResponse({ ok: true, status: nextStatus, ownerReply: nextSerialized });
+    }
+
     if (type === 'enquiry-reply') {
-      const { enquiryId, status, ownerReply, updatedByAdmin, adminName } = body;
+      const { enquiryId, status, ownerReply, updatedByAdmin, adminName, userId } = body;
       if (!enquiryId || !status) {
         return jsonResponse({ ok: false, error: 'Enquiry ID and status are required.' }, 400);
       }
+
+      const existing = await env.DB.prepare('SELECT * FROM enquiries WHERE id = ?')
+        .bind(enquiryId)
+        .first();
+      if (!existing) {
+        return jsonResponse({ ok: false, error: 'Query not found.' }, 404);
+      }
+
+      if (updatedByAdmin) {
+        const isAdmin = await verifyAdminRequest(request, env);
+        if (!isAdmin) {
+          return jsonResponse({ ok: false, error: 'Admin sign-in required.' }, 401);
+        }
+      } else {
+        if (userId && existing.owner_id !== userId) {
+          return jsonResponse({ ok: false, error: 'Unauthorized query status update.' }, 403);
+        }
+        if (containsOffPlatformContact(ownerReply)) {
+          return jsonResponse(
+            {
+              ok: false,
+              error:
+                'All queries must stay inside WheresMyHostel.com. Phone numbers, emails, and external links cannot be sent.',
+            },
+            400
+          );
+        }
+      }
+
+      const parsed = parseEnquiryReplyField(existing.owner_reply);
+      const nextSerialized = serializeEnquiryReplyField({
+        outcome: String(ownerReply || '').trim(),
+        messages: parsed.messages,
+      });
+
       await env.DB.prepare('UPDATE enquiries SET status = ?, owner_reply = ? WHERE id = ?')
-        .bind(status, String(ownerReply || ''), enquiryId)
+        .bind(status, nextSerialized, enquiryId)
         .run();
 
-      if (updatedByAdmin && (await verifyAdminRequest(request, env))) {
+      if (updatedByAdmin) {
         await env.DB.prepare('INSERT INTO audit_logs (id, action, admin, timestamp) VALUES (?, ?, ?, ?)')
           .bind(
             `log-${Date.now()}`,
@@ -63,7 +203,7 @@ export async function onRequestPost({ request, env }) {
           )
           .run();
       }
-      return jsonResponse({ ok: true, status, ownerReply: String(ownerReply || '') });
+      return jsonResponse({ ok: true, status, ownerReply: nextSerialized });
     }
 
     if (type === 'review-create') {

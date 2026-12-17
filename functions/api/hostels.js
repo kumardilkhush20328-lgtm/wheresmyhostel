@@ -149,7 +149,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     if (action === 'delete') {
-      await env.DB.prepare('DELETE FROM enquiries WHERE hostel_id = ?').bind(hostelId).run();
+      // Retain enquiries & website chat history so Admin can always audit past student queries
       await env.DB.prepare('DELETE FROM reviews WHERE hostel_id = ?').bind(hostelId).run();
       await env.DB.prepare('DELETE FROM hostels WHERE id = ?').bind(hostelId).run();
       return jsonResponse({ ok: true });

@@ -11,13 +11,17 @@ import {
   getAdminSessionToken,
 } from './services/cloudflareSync';
 import {
-  clearAllCachesAndStorage,
   clearAllStoredState,
   loadStoredState,
   purgeLegacyStorage,
   saveStoredState,
 } from './utils/storage';
 import { matchesCollegeKeyword, sortHostelsBySubscriptionPriority } from './utils/formatters';
+import {
+  appendChatMessage,
+  containsOffPlatformContact,
+  updateThreadOutcome,
+} from './utils/chatHelpers';
 
 purgeLegacyStorage();
 
@@ -30,7 +34,6 @@ import CompareFloatingBar from './components/layout/CompareFloatingBar';
 import HomeView from './views/HomeView';
 import ExploreView from './views/ExploreView';
 import { OWNER_PAGE_SEO } from './config/ownerOfferConfig';
-import { CONTACT_INFO } from './data/mockData';
 
 const RETRY_KEY = 'wmh_chunk_reload_once';
 
@@ -298,6 +301,33 @@ export default function App() {
     };
   }, [isCloudSync, currentUserId, currentUserRole, showToast]);
 
+  // Auto-sync live website chat & queries every 15s when Student, PG Owner, or Admin views queries
+  useEffect(() => {
+    if (!isCloudSync || !currentUserId) return;
+    const isQueryScreen =
+      Boolean(selectedHostelId) ||
+      ['student-dashboard', 'owner-dashboard', 'admin-dashboard'].includes(activeView);
+    if (!isQueryScreen) return;
+
+    const timer = window.setInterval(() => {
+      const scope =
+        currentUserRole === 'admin' && getAdminSessionToken() ? 'admin' : 'public';
+      fetchSyncedState({ scope, userId: currentUserRole === 'admin' ? '' : currentUserId })
+        .then((data) => {
+          if (!data?.ok) return;
+          if (Array.isArray(data.enquiries)) setEnquiries(data.enquiries);
+          if (scope === 'admin') {
+            if (Array.isArray(data.hostels)) setHostels(data.hostels);
+            if (Array.isArray(data.users)) setUsers(data.users);
+            if (Array.isArray(data.auditLogs)) setAuditLogs(data.auditLogs);
+          }
+        })
+        .catch(() => {});
+    }, 15000);
+
+    return () => window.clearInterval(timer);
+  }, [isCloudSync, currentUserId, currentUserRole, activeView, selectedHostelId]);
+
   // Persist current session (non-admin only) and local browser mode state
   useEffect(() => {
     if (currentUser?.role === 'admin') {
@@ -547,58 +577,6 @@ export default function App() {
     showToast(`Deleted ${cleanIds.length} selected PG / Hostel listing(s).`);
   };
 
-  const handleAdminSeedDemo = async (demoPassword = '') => {
-    const cleanDemoPassword = String(demoPassword || '').trim();
-    if (cleanDemoPassword && cleanDemoPassword.length < 6) {
-      throw new Error('Demo login password must be at least 6 characters.');
-    }
-    const { DEMO_PG_LISTINGS, DEMO_REVIEWS, DEMO_USERS } = await import('./data/demoSeedData');
-    if (isCloudSync) {
-      await cloudAuth({
-        action: 'admin-seed-demo',
-        demoUsers: DEMO_USERS,
-        demoHostels: DEMO_PG_LISTINGS,
-        demoReviews: DEMO_REVIEWS,
-        demoPassword: cleanDemoPassword,
-        adminName: currentUser?.name || 'WheresMyHostel Admin',
-      });
-    }
-
-    let localDemoHash = '';
-    if (!isCloudSync && cleanDemoPassword && window.crypto?.subtle) {
-      const digest = await window.crypto.subtle.digest(
-        'SHA-256',
-        new TextEncoder().encode(cleanDemoPassword)
-      );
-      localDemoHash = Array.from(new Uint8Array(digest))
-        .map((b) => b.toString(16).padStart(2, '0'))
-        .join('');
-    }
-    const hydratedDemoUsers = localDemoHash
-      ? DEMO_USERS.map((u) => ({ ...u, passwordHash: localDemoHash }))
-      : DEMO_USERS;
-
-    const demoUserIds = new Set(hydratedDemoUsers.map((u) => u.id));
-    const demoHostelIds = new Set(DEMO_PG_LISTINGS.map((h) => h.id));
-    const demoReviewIds = new Set(DEMO_REVIEWS.map((r) => r.id));
-
-    setUsers((prev) => [...hydratedDemoUsers, ...prev.filter((u) => !demoUserIds.has(u.id))]);
-    setHostels((prev) => [...DEMO_PG_LISTINGS, ...prev.filter((h) => !demoHostelIds.has(h.id))]);
-    setReviews((prev) => [...DEMO_REVIEWS, ...prev.filter((r) => !demoReviewIds.has(r.id))]);
-    setAuditLogs((prev) => [
-      {
-        id: `log-${Date.now()}`,
-        action: `Loaded ${DEMO_PG_LISTINGS.length} Demo PGs & ${DEMO_USERS.length} Demo IDs for pre-launch student search testing.`,
-        admin: currentUser?.name || 'WheresMyHostel Admin',
-        timestamp: new Date().toLocaleString(),
-      },
-      ...prev,
-    ]);
-    showToast(
-      `Loaded ${DEMO_PG_LISTINGS.length} Demo PGs & ${DEMO_USERS.length} Demo Student/Owner IDs for testing!`
-    );
-  };
-
   const handleAdminClearDemo = async () => {
     if (isCloudSync) {
       await cloudAuth({
@@ -627,6 +605,11 @@ export default function App() {
   };
 
   const handleSubmitEnquiry = async (enquiryPayload) => {
+    if (containsOffPlatformContact(enquiryPayload?.message)) {
+      throw new Error(
+        'Please keep all queries inside WheresMyHostel.com — phone numbers, emails, and external links are blocked inside query notes.'
+      );
+    }
     const newEnquiry = {
       id: `enq-${Date.now()}`,
       ...enquiryPayload,
@@ -645,7 +628,78 @@ export default function App() {
       }
     }
 
-    showToast('Query & seat request received! Our team and Admin Portal now track your request.');
+    showToast('Query sent through WheresMyHostel.com! You can now chat on the website below.');
+  };
+
+  const handleRefreshUserQueries = async () => {
+    if (!isCloudSync || !currentUser?.id) return;
+    if (currentUser.role === 'admin') {
+      await handleRefreshAdminState(true);
+      return;
+    }
+    const data = await fetchSyncedState({ scope: 'public', userId: currentUser.id });
+    if (data?.ok && Array.isArray(data.enquiries)) {
+      setEnquiries(data.enquiries);
+    }
+  };
+
+  const handleSendQueryChat = async (enquiryId, text) => {
+    if (!currentUser) {
+      throw new Error('Please sign in to chat on WheresMyHostel.com.');
+    }
+    const cleanText = String(text || '').trim();
+    if (!cleanText) return;
+
+    if (currentUser.role !== 'admin' && containsOffPlatformContact(cleanText)) {
+      throw new Error(
+        'All PG & Student chat stays on WheresMyHostel.com only. Phone numbers, emails, and WhatsApp links are blocked.'
+      );
+    }
+
+    const target = enquiries.find((e) => e.id === enquiryId);
+    if (!target) {
+      throw new Error('Query record not found.');
+    }
+
+    let nextOwnerReply = appendChatMessage(target, {
+      senderRole: currentUser.role,
+      senderName: currentUser.name,
+      text: cleanText,
+    });
+    let nextStatus = target.status || 'Pending';
+    if (nextStatus === 'Pending' && currentUser.role === 'owner') nextStatus = 'PG Replied';
+    if (nextStatus === 'Pending' && currentUser.role === 'admin') nextStatus = 'Team Contacted';
+
+    if (isCloudSync) {
+      const res = await cloudInteractionAction({
+        type: 'enquiry-chat',
+        enquiryId,
+        senderRole: currentUser.role,
+        senderName: currentUser.name,
+        userId: currentUser.id,
+        text: cleanText,
+        adminName: currentUser.role === 'admin' ? currentUser.name : undefined,
+      });
+      if (res?.ownerReply) nextOwnerReply = res.ownerReply;
+      if (res?.status) nextStatus = res.status;
+    }
+
+    setEnquiries((prev) =>
+      prev.map((e) =>
+        e.id === enquiryId ? { ...e, status: nextStatus, ownerReply: nextOwnerReply } : e
+      )
+    );
+    if (currentUser.role === 'admin') {
+      setAuditLogs((prev) => [
+        {
+          id: `log-${Date.now()}`,
+          action: `Team replied in query chat (${enquiryId}): ${cleanText.slice(0, 140)}`,
+          admin: currentUser.name || 'WheresMyHostel Admin',
+          timestamp: new Date().toISOString(),
+        },
+        ...prev,
+      ]);
+    }
   };
 
   const handleRefreshAdminState = async (silent = false) => {
@@ -668,8 +722,11 @@ export default function App() {
   const handleUpdateStudentQuery = async (enquiryId, status, outcomeNote) => {
     const nextStatus = status || 'Pending';
     const nextOutcome = String(outcomeNote || '').trim();
+    const target = enquiries.find((e) => e.id === enquiryId);
+    let nextOwnerReply = updateThreadOutcome(target || { ownerReply: '' }, nextOutcome);
+
     if (isCloudSync) {
-      await cloudInteractionAction({
+      const res = await cloudInteractionAction({
         type: 'enquiry-reply',
         enquiryId,
         status: nextStatus,
@@ -677,11 +734,12 @@ export default function App() {
         updatedByAdmin: true,
         adminName: currentUser?.name || 'WheresMyHostel Admin',
       });
+      if (res?.ownerReply) nextOwnerReply = res.ownerReply;
     }
 
     setEnquiries((prev) =>
       prev.map((e) =>
-        e.id === enquiryId ? { ...e, status: nextStatus, ownerReply: nextOutcome } : e
+        e.id === enquiryId ? { ...e, status: nextStatus, ownerReply: nextOwnerReply } : e
       )
     );
     setAuditLogs((prev) => [
@@ -914,7 +972,12 @@ export default function App() {
       ]);
     }
 
-    setEnquiries((prev) => prev.filter((e) => e.studentId !== targetId && e.ownerId !== targetId));
+    // Retain student/owner queries & chat history permanently so Admin can inspect any query anytime
+    setEnquiries((prev) =>
+      prev.map((e) =>
+        e.studentId === targetId ? { ...e, studentPhone: 'Retained (Account Erased)' } : e
+      )
+    );
     setHostels((prev) => prev.filter((h) => h.ownerId !== targetId));
     setUsers((prev) => prev.filter((u) => u.id !== targetId));
     setCurrentUser(null);
@@ -951,40 +1014,6 @@ export default function App() {
     handleResetFilters();
     navigateTo('home');
     showToast('All local browser data deleted. Platform reset to a fresh empty state.');
-  };
-
-  const handleLaunchReset = async ({ adminPasskey = '', includeOwners = true } = {}) => {
-    if (isCloudSync) {
-      await cloudAuth({
-        action: 'launch-reset',
-        adminEmail: currentUser?.email || CONTACT_INFO.email,
-        adminPasskey,
-        includeOwners,
-      });
-    }
-
-    await clearAllCachesAndStorage({ preserveCurrentUser: currentUser?.role === 'admin' });
-    setUsers((prev) =>
-      prev.filter((u) => u.role === 'admin' || (!includeOwners && u.role === 'owner'))
-    );
-    setHostels([]);
-    setEnquiries([]);
-    setReviews([]);
-    setFeedbacks([]);
-    setContactMessages([]);
-    setCompareIds([]);
-    handleResetFilters();
-    setAuditLogs([
-      {
-        id: `log-${Date.now()}`,
-        action: `Jan 1 Launch Reset executed — deleted all hostels, student details${includeOwners ? ', test owners' : ''} & browser caches.`,
-        admin: currentUser?.name || 'WheresMyHostel Admin',
-        timestamp: new Date().toLocaleString(),
-      },
-    ]);
-    showToast(
-      'Launch Reset complete! All hostels, student IDs, details & browser caches deleted.'
-    );
   };
 
   const openAuthModal = (role = 'student', mode = 'login', contextMsg = '') => {
@@ -1159,6 +1188,8 @@ export default function App() {
             onSubmitGrievance={handleContactSubmit}
             onSubmitOwnerApplication={handleOwnerApplicationSubmit}
             onOpenLegal={() => setLegalModalOpen(true)}
+            onSendQueryChat={handleSendQueryChat}
+            onRefreshQueries={handleRefreshUserQueries}
           />
         )}
 
@@ -1181,6 +1212,8 @@ export default function App() {
             onSubmitGrievance={handleContactSubmit}
             onOpenLegal={() => setLegalModalOpen(true)}
             showToast={showToast}
+            onSendQueryChat={handleSendQueryChat}
+            onRefreshQueries={handleRefreshUserQueries}
           />
         )}
 
@@ -1205,7 +1238,6 @@ export default function App() {
             }}
             isCloudSync={isCloudSync}
             onClearAllLocalData={handleClearAllLocalData}
-            onLaunchReset={handleLaunchReset}
             onAdminLogin={(adminUser) => {
               setUsers((prev) => [adminUser, ...prev.filter((u) => u.id !== adminUser.id)]);
               setCurrentUser(adminUser);
@@ -1214,10 +1246,10 @@ export default function App() {
             onLogout={handleLogout}
             onDeleteUsers={handleAdminDeleteUsers}
             onDeleteHostels={handleAdminDeleteHostels}
-            onSeedDemo={handleAdminSeedDemo}
             onClearDemo={handleAdminClearDemo}
             onRefreshState={handleRefreshAdminState}
             onUpdateStudentQuery={handleUpdateStudentQuery}
+            onSendQueryChat={handleSendQueryChat}
           />
         )}
           </Suspense>
@@ -1235,12 +1267,15 @@ export default function App() {
         <HostelDetailsModal
           hostel={selectedHostel}
           reviews={reviews.filter((r) => r.hostelId === selectedHostel.id)}
+          enquiries={enquiries}
           currentUser={currentUser}
           isFavorite={(currentUser?.favorites || []).includes(selectedHostel.id)}
           onToggleFavorite={() => handleToggleFavorite(selectedHostel.id)}
           onClose={() => setSelectedHostelId(null)}
           onSubmitEnquiry={handleSubmitEnquiry}
           onSubmitReview={handleSubmitReview}
+          onSendQueryChat={handleSendQueryChat}
+          onRefreshQueries={handleRefreshUserQueries}
           onRequireAuth={() => {
             setPendingHostelId(selectedHostel.id);
             setSelectedHostelId(null);

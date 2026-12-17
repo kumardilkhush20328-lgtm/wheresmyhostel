@@ -45,7 +45,9 @@ import {
 import { VerificationBadge } from '../components/common/Badge';
 import EmptyState from '../components/common/EmptyState';
 import DpdpPrivacyPanel from '../components/common/DpdpPrivacyPanel';
+import QueryChatBox from '../components/common/QueryChatBox';
 import { StateSelectOptions } from '../components/common/StateCityOptions';
+import { updateThreadOutcome } from '../utils/chatHelpers';
 import {
   findCityByName,
   getCitiesForState,
@@ -115,10 +117,11 @@ export default function OwnerDashboardView({
   onSubmitGrievance,
   onSubmitOwnerApplication,
   onOpenLegal,
+  onSendQueryChat,
+  onRefreshQueries,
 }) {
   const [tab, setTab] = useState('listings');
   const [editingHostelId, setEditingHostelId] = useState(null);
-  const [customReplies, setCustomReplies] = useState({});
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(BLANK_HOSTEL_FORM);
 
@@ -484,22 +487,29 @@ export default function OwnerDashboardView({
   };
 
   const handleEnquiryAction = async (enqId, status, defaultReply) => {
-    const ownerReply = customReplies[enqId] || defaultReply;
+    const outcomeNote = (defaultReply || '').trim();
+    const targetEnq = enquiries.find((item) => item.id === enqId);
+    let nextOwnerReply = updateThreadOutcome(targetEnq || { ownerReply: '' }, outcomeNote);
+
     if (isCloudSync) {
       try {
-        await cloudInteractionAction({
+        const res = await cloudInteractionAction({
           type: 'enquiry-reply',
           enquiryId: enqId,
           status,
-          ownerReply,
+          ownerReply: outcomeNote,
+          userId: currentUser?.id,
         });
+        if (res?.ownerReply) nextOwnerReply = res.ownerReply;
       } catch (err) {
         showToast(err.message || 'Failed to update enquiry status.', 'error');
         return;
       }
     }
     setEnquiries((prev) =>
-      prev.map((item) => (item.id === enqId ? { ...item, status, ownerReply } : item))
+      prev.map((item) =>
+        item.id === enqId ? { ...item, status, ownerReply: nextOwnerReply } : item
+      )
     );
     showToast(
       status === 'Approved' ? 'Student seat request approved!' : 'Request marked declined.'
@@ -1806,9 +1816,26 @@ export default function OwnerDashboardView({
 
       {tab === 'enquiries' && (
         <div className="space-y-4">
-          <h2 className="font-display text-lg font-extrabold text-slate-900">
-            Student Enquiries & Seat Requests ({ownerEnquiries.length})
-          </h2>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-lg font-extrabold text-slate-900">
+                Student Queries &amp; On-Website Chat ({ownerEnquiries.length})
+              </h2>
+              <p className="text-xs text-slate-600 mt-0.5">
+                All queries (Free, Partner Paid &amp; Standard Paid) go through our team &amp; chat
+                only inside WheresMyHostel.com. Query logs cannot be deleted.
+              </p>
+            </div>
+            {onRefreshQueries && (
+              <button
+                type="button"
+                onClick={() => onRefreshQueries()}
+                className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 self-start transition"
+              >
+                Refresh Queries
+              </button>
+            )}
+          </div>
           {ownerEnquiries.length === 0 ? (
             <p className="text-sm text-slate-500 bg-white p-8 rounded-2xl border border-slate-200">
               No student enquiries received yet.
@@ -1817,77 +1844,76 @@ export default function OwnerDashboardView({
             ownerEnquiries.map((enq) => (
               <div
                 key={enq.id}
-                className="bg-white border border-slate-200 rounded-2xl p-5 shadow-soft flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                className="bg-white border border-slate-200 rounded-2xl p-5 shadow-soft space-y-4"
               >
-                <div className="space-y-2 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-bold text-slate-900 text-sm">{enq.studentName}</span>
-                    <span className="text-xs text-slate-600 font-semibold">
-                      (Coordinated via WheresMyHostel Team)
-                    </span>
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                        enq.status === 'Approved'
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : enq.status === 'Declined'
-                          ? 'bg-rose-50 text-rose-700 border-rose-200'
-                          : 'bg-amber-50 text-amber-800 border-amber-200'
-                      }`}
-                    >
-                      {enq.status}
-                    </span>
-                    {enq.visitType && (
-                      <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold">
-                        {enq.visitType}
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div className="space-y-1.5 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-slate-900 text-sm">{enq.studentName}</span>
+                      <span className="text-xs text-slate-600 font-semibold">
+                        (Coordinated via WheresMyHostel Team)
                       </span>
-                    )}
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                          ['Approved', 'Confirmed', 'Seat Confirmed'].includes(enq.status)
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : ['Declined', 'Closed / Unavailable'].includes(enq.status)
+                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                            : 'bg-amber-50 text-amber-800 border-amber-200'
+                        }`}
+                      >
+                        {enq.status}
+                      </span>
+                      {enq.visitType && (
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold">
+                          {enq.visitType}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs text-slate-500">
+                      Hostel: <strong className="text-slate-800">{enq.hostelName}</strong> •{' '}
+                      {enq.sharingPreference} Sharing • Move-in: {enq.moveInDate}
+                    </div>
                   </div>
-                  <div className="text-xs text-slate-500">
-                    Hostel: <strong className="text-slate-800">{enq.hostelName}</strong> •{' '}
-                    {enq.sharingPreference} Sharing • Move-in: {enq.moveInDate}
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleEnquiryAction(
+                          enq.id,
+                          'Approved',
+                          'Seat available! Our WheresMyHostel Team & PG are ready on website chat.'
+                        )
+                      }
+                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition"
+                    >
+                      Approve Seat
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleEnquiryAction(
+                          enq.id,
+                          'Declined',
+                          'Requested sharing category is currently full.'
+                        )
+                      }
+                      className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-slate-700 hover:text-rose-700 font-bold text-xs transition"
+                    >
+                      Decline
+                    </button>
                   </div>
-                  <p className="text-xs text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-100">
-                    “{enq.message}”
-                  </p>
-                  <input
-                    type="text"
-                    value={customReplies[enq.id] ?? enq.ownerReply ?? ''}
-                    onChange={(e) =>
-                      setCustomReplies({ ...customReplies, [enq.id]: e.target.value })
-                    }
-                    placeholder="Optional note for WheresMyHostel Team & student (e.g. visit timing or floor info)..."
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-xs text-slate-900 focus:outline-none"
-                  />
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleEnquiryAction(
-                        enq.id,
-                        'Approved',
-                        'Seat available! Our WheresMyHostel Team will contact you to confirm visit & admission.'
-                      )
-                    }
-                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition"
-                  >
-                    Approve Seat
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleEnquiryAction(
-                        enq.id,
-                        'Declined',
-                        'Requested sharing category is currently full.'
-                      )
-                    }
-                    className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-slate-700 hover:text-rose-700 font-bold text-xs transition"
-                  >
-                    Decline
-                  </button>
-                </div>
+                <QueryChatBox
+                  enquiry={enq}
+                  viewerRole="owner"
+                  onSendMessage={onSendQueryChat}
+                  onRefreshChat={onRefreshQueries}
+                  showToast={showToast}
+                  compact
+                />
               </div>
             ))
           )}

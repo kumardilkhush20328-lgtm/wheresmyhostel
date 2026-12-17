@@ -29,17 +29,22 @@ import {
   getOccupancyStats,
 } from '../../utils/formatters';
 import { CONTACT_INFO } from '../../data/mockData';
+import { containsOffPlatformContact } from '../../utils/chatHelpers';
 import { CategoryBadge } from '../common/Badge';
+import QueryChatBox from '../common/QueryChatBox';
 
 export default function HostelDetailsModal({
   hostel,
   reviews,
+  enquiries = [],
   currentUser,
   isFavorite,
   onToggleFavorite,
   onClose,
   onSubmitEnquiry,
   onSubmitReview,
+  onSendQueryChat,
+  onRefreshQueries,
   onRequireAuth,
   showToast,
 }) {
@@ -64,6 +69,9 @@ export default function HostelDetailsModal({
 
   const messPlan = hostel.messPlanType || 'Room + Food Included';
   const costs = computeHostelCosts(hostel, includeOptionalMess);
+  const activeEnquiry = currentUser
+    ? enquiries.find((e) => e.hostelId === hostel.id && e.studentId === currentUser.id) || null
+    : null;
 
   const handleCopySummary = () => {
     const summary = `${hostel.name} — ${formatINR(costs.monthlyRent)}/mo (${getMessSummary(
@@ -77,7 +85,7 @@ export default function HostelDetailsModal({
     }
   };
 
-  const handleEnquiryForm = (e) => {
+  const handleEnquiryForm = async (e) => {
     e.preventDefault();
     if (!currentUser) {
       onRequireAuth();
@@ -88,6 +96,13 @@ export default function HostelDetailsModal({
       showToast('Please enter the student full name before submitting.', 'error');
       return;
     }
+    if (containsOffPlatformContact(enquiryMsg)) {
+      showToast(
+        'Please keep all queries inside WheresMyHostel.com — do not include phone numbers, emails, or external chat links in notes.',
+        'error'
+      );
+      return;
+    }
     if (!enquiryConsent) {
       showToast(
         'Please tick the DPDP consent box so WheresMyHostel team can assist your admission.',
@@ -95,23 +110,27 @@ export default function HostelDetailsModal({
       );
       return;
     }
-    onSubmitEnquiry({
-      hostelId: hostel.id,
-      hostelName: hostel.name,
-      ownerId: hostel.ownerId,
-      studentId: currentUser.id,
-      studentName: resolvedStudentName,
-      studentPhone: studentPhone || currentUser.phone || CONTACT_INFO.phoneDisplay,
-      sharingPreference: sharingPref,
-      visitType,
-      moveInDate,
-      dpdpConsent: true,
-      dpdpConsentAt: new Date().toISOString(),
-      message:
-        enquiryMsg ||
-        `Student ${resolvedStudentName} interested in ${sharingPref} sharing (${visitType}) at ${hostel.name}.`,
-    });
-    setEnquirySubmitted(true);
+    try {
+      await onSubmitEnquiry({
+        hostelId: hostel.id,
+        hostelName: hostel.name,
+        ownerId: hostel.ownerId,
+        studentId: currentUser.id,
+        studentName: resolvedStudentName,
+        studentPhone: studentPhone || currentUser.phone || CONTACT_INFO.phoneDisplay,
+        sharingPreference: sharingPref,
+        visitType,
+        moveInDate,
+        dpdpConsent: true,
+        dpdpConsentAt: new Date().toISOString(),
+        message:
+          enquiryMsg ||
+          `Student ${resolvedStudentName} interested in ${sharingPref} sharing (${visitType}) at ${hostel.name}.`,
+      });
+      setEnquirySubmitted(true);
+    } catch (err) {
+      showToast(err?.message || 'Failed to send query.', 'error');
+    }
   };
 
   return (
@@ -373,7 +392,9 @@ export default function HostelDetailsModal({
                   </a>
                 </div>
                 <p className="text-[11px] text-slate-600 leading-snug">
-                  Direct hostel contacts stay private. Send your name via WhatsApp ({CONTACT_INFO.phoneDisplay}) or submit the form below so our team can assist you.
+                  All Free, Partner &amp; Standard PG queries come to our team &amp; stay inside
+                  WheresMyHostel.com. Submit your query below to chat directly with this PG on our
+                  website ({CONTACT_INFO.phoneDisplay}).
                 </p>
               </div>
             </div>
@@ -574,15 +595,28 @@ export default function HostelDetailsModal({
                 </div>
               </div>
 
-              {enquirySubmitted ? (
-                <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-2">
-                  <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
-                  <div className="text-sm font-bold text-slate-900">
-                    Name &amp; Request Sent to Team!
+              {activeEnquiry || enquirySubmitted ? (
+                <div className="space-y-3">
+                  <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-1.5">
+                    <CheckCircle2 className="w-7 h-7 text-emerald-600 mx-auto" />
+                    <div className="text-sm font-bold text-slate-900">
+                      Name &amp; Request Sent to Team!
+                    </div>
+                    <p className="text-[11px] text-slate-600">
+                      Chat with this PG &amp; our team right here inside WheresMyHostel.com or anytime from{' '}
+                      <strong>My Requests</strong>.
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-600">
-                    Our admission team will contact you via WhatsApp/Call ({CONTACT_INFO.phoneDisplay}) and update your <strong>My Requests</strong> portal.
-                  </p>
+                  {activeEnquiry && (
+                    <QueryChatBox
+                      enquiry={activeEnquiry}
+                      viewerRole="student"
+                      onSendMessage={onSendQueryChat}
+                      onRefreshChat={onRefreshQueries}
+                      showToast={showToast}
+                      compact
+                    />
+                  )}
                 </div>
               ) : (
                 <form onSubmit={handleEnquiryForm} className="space-y-3.5">
