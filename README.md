@@ -1,41 +1,42 @@
 # WheresMyHostel.com
 
-India's document-verified, zero-brokerage student hostel & PG discovery platform.
+India's document-verified, zero-student-fee hostel & PG discovery platform built for **GitHub Pages** and **Cloudflare Pages + D1**.
 
 ## Key Features
-- **Clean White Modern UI**: High-contrast editorial white interface tailored for students and parents, featuring custom architectural visuals, crisp tabular pricing, and responsive layouts.
-- **Smart Student Search & Map View**: Filter verified hostels by State, District, City, College/Coaching Hub, Gender Category, Monthly Budget, Sharing Type, and Amenities, with interactive List & India Hub Map views.
-- **Transparent Move-In Cost Estimator**: Real-time breakdown of Monthly Rent + Optional Mess Charges + Refundable Security Deposit + ₹0 Brokerage.
-- **Direct Parent Sharing & Live Visit Booking**: Schedule either an **In-Person Campus Visit** or **Live WhatsApp Video Tour**, call/WhatsApp verified owners directly, or forward formatted hostel summaries to parents in one click.
-- **Side-by-Side Hostel Comparison**: Compare up to 3 hostels simultaneously on rent, mess charges, deposit, vacant beds, and campus distance.
-- **Owner & Manager Portal**: Live vacant bed counter (`-1` / `+1` / `Mark Full`), occupancy progress bars, photo presets & local image upload, student enquiry management, and encrypted Govt ID + PAN Card KYC submission.
-- **Admin Compliance Portal**: Review owner KYC documents, approve/reject listings, purge sensitive files per retention policy, review user feedback, and inspect the audit log.
+- **Clean White Modern UI**: High-contrast white editorial design (`Plus Jakarta Sans` + `Inter`), bundled optimized hostel visuals, and India state/district/city/pincode lookup.
+- **Smart Student Discovery & Map View**: Filter by State, District, City, Pincode, College/Coaching Hub, Gender Category, Mess Plan (`Room + Food Included`, `Room + Optional Mess`, `Room Only (No Food)`), Budget, Sharing Type, and Amenities, plus interactive India Hub Map view.
+- **Transparent Billing & Move-In Estimator**: Clear separation of Monthly Room Rent, Food/Mess Plan, Refundable Deposit, and Separate Room Electricity Billing (`Sub-Meter`, `Fixed Charge`, or `Shared Meter`).
+- **Owner Plans & KYC Verification**: Two-stage verification with Temporary Residence Certificate (Owner Photo + PDF) and 1 Government ID (Aadhaar, PAN, Driving Licence, or Voter ID) strictly in PDF, plus `/for-owners` onboarding, subscription plans, and itemized bill generation.
+- **Admin Compliance Portal & Cloudflare D1 Sync**: Live sync via Cloudflare Pages Functions (`/api/*`) and D1 (`schema.sql`), signed Admin Portal sessions, KYC approval/rejection/purge, DPDP Act 2023 data rights, and pre-launch demo seed/reset controls.
 
-## Clean Project Structure
+## Project Structure
 ```text
 wheresmyhostel/
-├── .github/workflows/deploy.yml   # Automated GitHub Pages deployment
+├── .github/workflows/deploy.yml   # Automated GitHub Pages build & deploy
+├── functions/api/                 # Cloudflare Pages Functions (auth, state, kyc, hostels, interactions, health)
 ├── public/
-│   ├── images/                    # Bundled bright hostel & hero visuals
+│   ├── images/                    # Optimized hostel & hero visuals
+│   ├── _headers                   # Cloudflare Pages HTTP security & cache headers
 │   ├── CNAME.example              # Custom domain template (wheresmyhostel.com)
-│   ├── favicon.svg                # Brand icon
-│   └── robots.txt
+│   ├── favicon.svg
+│   ├── robots.txt
+│   └── sitemap.xml
 ├── src/
 │   ├── assets/illustrations/      # BrandLogo, HeroGraphic, TrustGraphics, IndiaHubMap
 │   ├── components/
-│   │   ├── common/                # Toast, Badge, EmptyState
-│   │   ├── hostels/               # HostelCard, HostelFilters, HostelDetailsModal, CompareModal
-│   │   ├── layout/                # Navbar, Footer, CompareFloatingBar
-│   │   └── modals/                # AuthModal, FeedbackModal, LegalModal
-│   ├── data/mockData.js           # Demo datasets, hubs & FAQs
-│   ├── services/firebase.js       # Optional Firebase cloud sync via Vite .env
-│   ├── utils/                     # formatters.js & localStorage persistence
-│   ├── views/                     # HomeView, ExploreView, Student/Owner/Admin Dashboards
-│   ├── App.jsx                    # Main router & state orchestrator
-│   ├── index.css                  # Tailwind + custom UI styles
-│   └── main.jsx                   # App entry point
-├── .env.example                   # Template for Firebase env keys
-├── DEPLOYMENT.md                  # Step-by-step GitHub & wheresmyhostel.com guide
+│   │   ├── common/                # Badge, DpdpPrivacyPanel, EmptyState, RouteErrorBoundary, StateCityOptions, Toast
+│   │   ├── hostels/               # CompareModal, HostelCard, HostelDetailsModal, HostelFilters
+│   │   ├── layout/                # CompareFloatingBar, Footer, Navbar
+│   │   ├── modals/                # AuthModal, FeedbackModal, LegalModal
+│   │   └── owners/                # PaymentBillGenerator
+│   ├── config/ownerOfferConfig.js # Owner pricing & onboarding configuration
+│   ├── data/                      # demoSeedData.js, indiaLocations.js, mockData.js
+│   ├── services/cloudflareSync.js # Cloudflare D1 sync client + Admin session token handler
+│   ├── utils/                     # fileHelpers.js, formatters.js, storage.js, subscriptionHelpers.js
+│   └── views/                     # HomeView, ExploreView, ForOwnersView, Student/Owner/Admin Dashboards
+├── DEPLOYMENT.md                  # GitHub Pages & Cloudflare Pages + D1 deployment guide
+├── schema.sql                     # Cloudflare D1 SQLite database schema
+├── wrangler.toml                  # Cloudflare Pages + D1 binding configuration
 ├── index.html
 ├── package.json
 ├── tailwind.config.js
@@ -54,4 +55,4 @@ npm run build
 npm run preview
 ```
 
-See [DEPLOYMENT.md](./DEPLOYMENT.md) for a step-by-step guide to upload this repository to GitHub, publish it live for free on GitHub Pages, and connect your custom domain **`wheresmyhostel.com`** once purchased.
+See [DEPLOYMENT.md](./DEPLOYMENT.md) for step-by-step instructions to push to GitHub, deploy to GitHub Pages or Cloudflare Pages + D1, and attach **`wheresmyhostel.com`**.
