@@ -547,7 +547,11 @@ export default function App() {
     showToast(`Deleted ${cleanIds.length} selected PG / Hostel listing(s).`);
   };
 
-  const handleAdminSeedDemo = async () => {
+  const handleAdminSeedDemo = async (demoPassword = '') => {
+    const cleanDemoPassword = String(demoPassword || '').trim();
+    if (cleanDemoPassword && cleanDemoPassword.length < 6) {
+      throw new Error('Demo login password must be at least 6 characters.');
+    }
     const { DEMO_PG_LISTINGS, DEMO_REVIEWS, DEMO_USERS } = await import('./data/demoSeedData');
     if (isCloudSync) {
       await cloudAuth({
@@ -555,15 +559,30 @@ export default function App() {
         demoUsers: DEMO_USERS,
         demoHostels: DEMO_PG_LISTINGS,
         demoReviews: DEMO_REVIEWS,
+        demoPassword: cleanDemoPassword,
         adminName: currentUser?.name || 'WheresMyHostel Admin',
       });
     }
 
-    const demoUserIds = new Set(DEMO_USERS.map((u) => u.id));
+    let localDemoHash = '';
+    if (!isCloudSync && cleanDemoPassword && window.crypto?.subtle) {
+      const digest = await window.crypto.subtle.digest(
+        'SHA-256',
+        new TextEncoder().encode(cleanDemoPassword)
+      );
+      localDemoHash = Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+    const hydratedDemoUsers = localDemoHash
+      ? DEMO_USERS.map((u) => ({ ...u, passwordHash: localDemoHash }))
+      : DEMO_USERS;
+
+    const demoUserIds = new Set(hydratedDemoUsers.map((u) => u.id));
     const demoHostelIds = new Set(DEMO_PG_LISTINGS.map((h) => h.id));
     const demoReviewIds = new Set(DEMO_REVIEWS.map((r) => r.id));
 
-    setUsers((prev) => [...DEMO_USERS, ...prev.filter((u) => !demoUserIds.has(u.id))]);
+    setUsers((prev) => [...hydratedDemoUsers, ...prev.filter((u) => !demoUserIds.has(u.id))]);
     setHostels((prev) => [...DEMO_PG_LISTINGS, ...prev.filter((h) => !demoHostelIds.has(h.id))]);
     setReviews((prev) => [...DEMO_REVIEWS, ...prev.filter((r) => !demoReviewIds.has(r.id))]);
     setAuditLogs((prev) => [
@@ -626,7 +645,55 @@ export default function App() {
       }
     }
 
-    showToast('Enquiry & seat request sent directly to the verified owner!');
+    showToast('Query & seat request received! Our team and Admin Portal now track your request.');
+  };
+
+  const handleRefreshAdminState = async (silent = false) => {
+    if (!isCloudSync || currentUser?.role !== 'admin' || !getAdminSessionToken()) return;
+    const data = await fetchSyncedState({ scope: 'admin', userId: '' });
+    if (data?.ok) {
+      setHostels(data.hostels || []);
+      setReviews(data.reviews || []);
+      setUsers(data.users || []);
+      setEnquiries(data.enquiries || []);
+      setFeedbacks(data.feedbacks || []);
+      setContactMessages(data.contactMessages || []);
+      setAuditLogs(data.auditLogs || []);
+      if (!silent) {
+        showToast(`Synced ${data.enquiries?.length || 0} live student queries from server.`);
+      }
+    }
+  };
+
+  const handleUpdateStudentQuery = async (enquiryId, status, outcomeNote) => {
+    const nextStatus = status || 'Pending';
+    const nextOutcome = String(outcomeNote || '').trim();
+    if (isCloudSync) {
+      await cloudInteractionAction({
+        type: 'enquiry-reply',
+        enquiryId,
+        status: nextStatus,
+        ownerReply: nextOutcome,
+        updatedByAdmin: true,
+        adminName: currentUser?.name || 'WheresMyHostel Admin',
+      });
+    }
+
+    setEnquiries((prev) =>
+      prev.map((e) =>
+        e.id === enquiryId ? { ...e, status: nextStatus, ownerReply: nextOutcome } : e
+      )
+    );
+    setAuditLogs((prev) => [
+      {
+        id: `log-${Date.now()}`,
+        action: `Updated student query (${enquiryId}) -> [${nextStatus}]${nextOutcome ? `: ${nextOutcome}` : ''}`,
+        admin: currentUser?.name || 'WheresMyHostel Admin',
+        timestamp: new Date().toISOString(),
+      },
+      ...prev,
+    ]);
+    showToast(`Saved query status "${nextStatus}" & student outcome!`);
   };
 
   const handleSubmitReview = async (hostelId, rating, comment) => {
@@ -1149,6 +1216,8 @@ export default function App() {
             onDeleteHostels={handleAdminDeleteHostels}
             onSeedDemo={handleAdminSeedDemo}
             onClearDemo={handleAdminClearDemo}
+            onRefreshState={handleRefreshAdminState}
+            onUpdateStudentQuery={handleUpdateStudentQuery}
           />
         )}
           </Suspense>

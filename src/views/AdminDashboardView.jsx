@@ -69,6 +69,8 @@ export default function AdminDashboardView({
   onDeleteHostels,
   onSeedDemo,
   onClearDemo,
+  onRefreshState,
+  onUpdateStudentQuery,
 }) {
   const [adminTab, setAdminTab] = useState('verification');
   const [rejectionReasons, setRejectionReasons] = useState({});
@@ -94,7 +96,11 @@ export default function AdminDashboardView({
   // Filters & Multi-Select Delete states
   const [packageFilter, setPackageFilter] = useState('All');
   const [studentAreaFilter, setStudentAreaFilter] = useState('All');
+  const [studentStatusFilter, setStudentStatusFilter] = useState('All');
   const [studentQuerySearch, setStudentQuerySearch] = useState('');
+  const [queryDrafts, setQueryDrafts] = useState({});
+  const [savingQueryId, setSavingQueryId] = useState('');
+  const [refreshingQueries, setRefreshingQueries] = useState(false);
   const [hostelSearch, setHostelSearch] = useState('');
   const [hostelPackageFilter, setHostelPackageFilter] = useState('All');
   const [selectedHostelIds, setSelectedHostelIds] = useState([]);
@@ -103,6 +109,8 @@ export default function AdminDashboardView({
   const [selectedUserIds, setSelectedUserIds] = useState([]);
   const [deletingIds, setDeletingIds] = useState(false);
   const [demoLoading, setDemoLoading] = useState(false);
+  const [demoTestPassword, setDemoTestPassword] = useState('');
+  const [showDemoPassword, setShowDemoPassword] = useState(false);
   const [billPrefill, setBillPrefill] = useState({
     key: 'default',
     plan: 'Partner PGs / Hostels',
@@ -298,7 +306,34 @@ export default function AdminDashboardView({
   const studentQueryAreas = Array.from(
     new Set(enrichedEnquiries.map((item) => item.areaCity).filter(Boolean))
   ).sort();
+  const pendingQueriesCount = enrichedEnquiries.filter(
+    ({ enq }) => (enq.status || 'Pending') === 'Pending'
+  ).length;
+  const inProgressQueriesCount = enrichedEnquiries.filter(({ enq }) =>
+    ['Team Contacted', 'Visit Scheduled', 'Alternative Offered'].includes(enq.status)
+  ).length;
+  const resolvedQueriesCount = enrichedEnquiries.filter(({ enq }) =>
+    ['Approved', 'Confirmed', 'Seat Confirmed', 'Declined', 'Closed / Unavailable'].includes(
+      enq.status
+    )
+  ).length;
   const filteredStudentQueries = enrichedEnquiries.filter(({ enq, hostel, student, areaCity }) => {
+    const statusVal = enq.status || 'Pending';
+    if (studentStatusFilter === 'Pending' && statusVal !== 'Pending') return false;
+    if (
+      studentStatusFilter === 'In Progress' &&
+      !['Team Contacted', 'Visit Scheduled', 'Alternative Offered'].includes(statusVal)
+    ) {
+      return false;
+    }
+    if (
+      studentStatusFilter === 'Resolved' &&
+      !['Approved', 'Confirmed', 'Seat Confirmed', 'Declined', 'Closed / Unavailable'].includes(
+        statusVal
+      )
+    ) {
+      return false;
+    }
     if (studentAreaFilter !== 'All' && areaCity !== studentAreaFilter) return false;
     const q = studentQuerySearch.trim().toLowerCase();
     if (!q) return true;
@@ -315,6 +350,7 @@ export default function AdminDashboardView({
       hostel?.pincode,
       enq.sharingPreference,
       enq.message,
+      enq.ownerReply,
     ]
       .filter(Boolean)
       .join(' ')
@@ -769,23 +805,48 @@ export default function AdminDashboardView({
             {DPDP_INFO.breachNoticeWindow}.
           </div>
           {onSeedDemo && (
-            <button
-              type="button"
-              disabled={demoLoading}
-              onClick={async () => {
-                setDemoLoading(true);
-                try {
-                  await onSeedDemo();
-                } catch (err) {
-                  showToast(err.message || 'Failed to load demo PGs.', 'error');
-                } finally {
-                  setDemoLoading(false);
-                }
-              }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold shadow-sm transition"
-            >
-              <span>{demoLoading ? 'Processing...' : 'Load 8 Demo PGs & IDs'}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <input
+                  type={showDemoPassword ? 'text' : 'password'}
+                  aria-label="Set demo test login password"
+                  value={demoTestPassword}
+                  onChange={(e) => setDemoTestPassword(e.target.value)}
+                  placeholder="Set demo password (optional)"
+                  className="w-48 pl-3 pr-8 py-2.5 rounded-2xl bg-white border border-slate-300 focus:border-emerald-500 text-xs text-slate-900 placeholder-slate-400 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowDemoPassword((prev) => !prev)}
+                  aria-label={showDemoPassword ? 'Hide demo password' : 'Show demo password'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800"
+                >
+                  {showDemoPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                </button>
+              </div>
+              <button
+                type="button"
+                disabled={demoLoading}
+                onClick={async () => {
+                  const trimmed = demoTestPassword.trim();
+                  if (trimmed && trimmed.length < 6) {
+                    showToast('Demo login password must be at least 6 characters.', 'error');
+                    return;
+                  }
+                  setDemoLoading(true);
+                  try {
+                    await onSeedDemo(trimmed);
+                  } catch (err) {
+                    showToast(err.message || 'Failed to load demo PGs.', 'error');
+                  } finally {
+                    setDemoLoading(false);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold shadow-sm transition"
+              >
+                <span>{demoLoading ? 'Processing...' : 'Load 8 Demo PGs & IDs'}</span>
+              </button>
+            </div>
           )}
           {onClearDemo && hasDemoData && (
             <button
@@ -869,6 +930,20 @@ export default function AdminDashboardView({
           )}
         </div>
       </div>
+
+      {hasDemoData && (
+        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3 text-xs text-emerald-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <strong>Demo Test IDs Active ({demoHostelsCount} PGs / {demoUsersCount} Users):</strong>{' '}
+            Student <code>demo.student1@wheresmyhostel.com</code> • PG Owner{' '}
+            <code>demo.owner1@wheresmyhostel.com</code>
+          </div>
+          <div className="text-[11px] text-emerald-800">
+            Enter a 6+ char password in <em>Set demo password</em> and click{' '}
+            <strong>Load 8 Demo PGs &amp; IDs</strong> to sign in with it.
+          </div>
+        </div>
+      )}
 
       {launchModalOpen && (
         <div className="bg-rose-50 border-2 border-rose-300 rounded-3xl p-6 shadow-elevated space-y-4">
@@ -1051,7 +1126,10 @@ export default function AdminDashboardView({
             label: `Owner Queries by Package (${subscriptionQueries.length})`,
           },
           { id: 'bill-generator', label: 'Payment Bill Generator' },
-          { id: 'student-queries', label: `Student Queries by Area (${enquiries.length})` },
+          {
+            id: 'student-queries',
+            label: `Student Queries & Outcomes (${enquiries.length})${pendingQueriesCount > 0 ? ` • ${pendingQueriesCount} New` : ''}`,
+          },
           { id: 'hostels', label: `Hostels / PGs (${hostels.length})` },
           { id: 'users', label: `Student & Owner IDs (${nonAdminUsers.length})` },
           { id: 'feedback', label: `Feedback & Reports (${feedbacks.length})` },
@@ -1061,7 +1139,12 @@ export default function AdminDashboardView({
           <button
             key={t.id}
             type="button"
-            onClick={() => setAdminTab(t.id)}
+            onClick={() => {
+              setAdminTab(t.id);
+              if (t.id === 'student-queries' && isCloudSync && onRefreshState) {
+                onRefreshState(true).catch(() => {});
+              }
+            }}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
               adminTab === t.id
                 ? 'bg-slate-900 text-white shadow-sm'
@@ -1546,31 +1629,78 @@ export default function AdminDashboardView({
 
       {adminTab === 'student-queries' && (
         <div className="space-y-4">
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-soft flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 flex-1">
-              <input
-                type="text"
-                value={studentQuerySearch}
-                onChange={(e) => setStudentQuerySearch(e.target.value)}
-                placeholder="Search student ID, name, phone, area/PIN, or chosen hostel..."
-                className="flex-1 min-w-[220px] px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-xs text-slate-900 focus:outline-none"
-              />
-              <select
-                value={studentAreaFilter}
-                onChange={(e) => setStudentAreaFilter(e.target.value)}
-                className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none"
-              >
-                <option value="All">All Areas ({enrichedEnquiries.length})</option>
-                {studentQueryAreas.map((area) => (
-                  <option key={area} value={area}>
-                    {area}
-                  </option>
+          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-soft space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  { id: 'All', label: `All Queries (${enquiries.length})` },
+                  { id: 'Pending', label: `Pending (${pendingQueriesCount})` },
+                  { id: 'In Progress', label: `In Progress (${inProgressQueriesCount})` },
+                  { id: 'Resolved', label: `Confirmed / Closed (${resolvedQueriesCount})` },
+                ].map((chip) => (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    onClick={() => setStudentStatusFilter(chip.id)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                      studentStatusFilter === chip.id
+                        ? 'bg-emerald-600 text-white border-emerald-600'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    {chip.label}
+                  </button>
                 ))}
-              </select>
+              </div>
+
+              {onRefreshState && isCloudSync && (
+                <button
+                  type="button"
+                  disabled={refreshingQueries}
+                  onClick={async () => {
+                    setRefreshingQueries(true);
+                    try {
+                      await onRefreshState(false);
+                    } catch (err) {
+                      showToast(err.message || 'Could not refresh live queries.', 'error');
+                    } finally {
+                      setRefreshingQueries(false);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold transition"
+                >
+                  <RotateCcw className={`w-3.5 h-3.5 ${refreshingQueries ? 'animate-spin' : ''}`} />
+                  <span>{refreshingQueries ? 'Refreshing...' : 'Refresh Live Queries'}</span>
+                </button>
+              )}
             </div>
-            <div className="text-xs font-semibold text-slate-600">
-              Showing <strong>{filteredStudentQueries.length}</strong> of {enquiries.length} student
-              queries
+
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-2 border-t border-slate-100">
+              <div className="flex flex-wrap items-center gap-2 flex-1">
+                <input
+                  type="text"
+                  value={studentQuerySearch}
+                  onChange={(e) => setStudentQuerySearch(e.target.value)}
+                  placeholder="Search student ID, name, phone, area/PIN, chosen hostel, or outcome..."
+                  className="flex-1 min-w-[220px] px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-emerald-500 text-xs text-slate-900 focus:outline-none"
+                />
+                <select
+                  value={studentAreaFilter}
+                  onChange={(e) => setStudentAreaFilter(e.target.value)}
+                  className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none"
+                >
+                  <option value="All">All Areas ({enrichedEnquiries.length})</option>
+                  {studentQueryAreas.map((area) => (
+                    <option key={area} value={area}>
+                      {area}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="text-xs font-semibold text-slate-600">
+                Showing <strong>{filteredStudentQueries.length}</strong> of {enquiries.length}{' '}
+                student queries
+              </div>
             </div>
           </div>
 
@@ -1588,10 +1718,25 @@ export default function AdminDashboardView({
                   city: hostel?.city || '',
                   sharingPreference: enq.sharingPreference,
                 });
+                const draft = queryDrafts[enq.id] || {
+                  status: enq.status || 'Pending',
+                  outcomeNote: enq.ownerReply || '',
+                };
+                const setDraftField = (field, val) =>
+                  setQueryDrafts((prev) => ({
+                    ...prev,
+                    [enq.id]: {
+                      ...(prev[enq.id] || {
+                        status: enq.status || 'Pending',
+                        outcomeNote: enq.ownerReply || '',
+                      }),
+                      [field]: val,
+                    },
+                  }));
                 return (
                   <div
                     key={enq.id}
-                    className="bg-white border border-slate-200 rounded-3xl p-5 shadow-soft space-y-3"
+                    className="bg-white border border-slate-200 rounded-3xl p-5 shadow-soft space-y-3.5"
                   >
                     <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
                       <div className="space-y-1.5">
@@ -1609,8 +1754,14 @@ export default function AdminDashboardView({
                           </span>
                           <span
                             className={`px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${
-                              enq.status === 'Confirmed'
+                              ['Approved', 'Confirmed', 'Seat Confirmed'].includes(enq.status)
                                 ? 'bg-emerald-600 text-white border-emerald-600'
+                                : ['Team Contacted', 'Visit Scheduled', 'Alternative Offered'].includes(
+                                    enq.status
+                                  )
+                                ? 'bg-sky-50 border-sky-200 text-sky-900'
+                                : ['Declined', 'Closed / Unavailable'].includes(enq.status)
+                                ? 'bg-rose-50 border-rose-200 text-rose-800'
                                 : 'bg-amber-50 border-amber-200 text-amber-900'
                             }`}
                           >
@@ -1672,7 +1823,7 @@ export default function AdminDashboardView({
                       </div>
 
                       <div className="space-y-1">
-                        <div className="font-bold text-slate-900">What Student Has Chosen:</div>
+                        <div className="font-bold text-slate-900">What Student Asked For:</div>
                         <div className="text-slate-700">
                           Sharing: <strong>{enq.sharingPreference}</strong> • Visit Type:{' '}
                           <strong>{enq.visitType || 'Not specified'}</strong>
@@ -1682,12 +1833,83 @@ export default function AdminDashboardView({
                           <div className="text-slate-600 italic">“{enq.message}”</div>
                         )}
                         {enq.ownerReply && (
-                          <div className="text-emerald-700 font-semibold">
-                            Owner Reply: {enq.ownerReply}
+                          <div className="text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-2.5 py-1.5 font-semibold mt-1">
+                            What Student Got: {enq.ownerReply}
                           </div>
                         )}
                       </div>
                     </div>
+
+                    {onUpdateStudentQuery && (
+                      <div className="bg-emerald-50/50 border border-emerald-200 rounded-2xl p-3.5 space-y-2.5">
+                        <div className="text-xs font-extrabold text-emerald-900">
+                          Update Query Status &amp; Record What Student Got
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+                          <div className="md:col-span-3">
+                            <select
+                              aria-label={`Query status for ${enq.studentName}`}
+                              value={draft.status}
+                              onChange={(e) => setDraftField('status', e.target.value)}
+                              className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-900 focus:border-emerald-500 focus:outline-none"
+                            >
+                              {[
+                                'Pending',
+                                'Team Contacted',
+                                'Visit Scheduled',
+                                'Approved',
+                                'Seat Confirmed',
+                                'Alternative Offered',
+                                'Closed / Unavailable',
+                              ].map((opt) => (
+                                <option key={opt} value={opt}>
+                                  {opt}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="md:col-span-6">
+                            <input
+                              type="text"
+                              aria-label={`What student got for ${enq.studentName}`}
+                              value={draft.outcomeNote}
+                              onChange={(e) => setDraftField('outcomeNote', e.target.value)}
+                              placeholder="Enter what student got (e.g. Seat Confirmed in Double AC at ₹8,500/mo, or Visit Scheduled)..."
+                              className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-900 placeholder-slate-400 focus:border-emerald-500 focus:outline-none"
+                            />
+                          </div>
+                          <div className="md:col-span-3 flex justify-end">
+                            <button
+                              type="button"
+                              disabled={savingQueryId === enq.id}
+                              onClick={async () => {
+                                setSavingQueryId(enq.id);
+                                try {
+                                  await onUpdateStudentQuery(
+                                    enq.id,
+                                    draft.status,
+                                    draft.outcomeNote
+                                  );
+                                } catch (err) {
+                                  showToast(
+                                    err.message || 'Could not update student query.',
+                                    'error'
+                                  );
+                                } finally {
+                                  setSavingQueryId('');
+                                }
+                              }}
+                              className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold transition"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>
+                                {savingQueryId === enq.id ? 'Saving...' : 'Save Query & Outcome'}
+                              </span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 );
               })}

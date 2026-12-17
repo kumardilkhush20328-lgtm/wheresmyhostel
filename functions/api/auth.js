@@ -227,10 +227,13 @@ export async function onRequestPost({ request, env }) {
       const demoUsers = Array.isArray(body.demoUsers) ? body.demoUsers : [];
       const demoHostels = Array.isArray(body.demoHostels) ? body.demoHostels : [];
       const demoReviews = Array.isArray(body.demoReviews) ? body.demoReviews : [];
+      const rawDemoPass = String(body.demoPassword || '').trim();
+      const sharedDemoHash =
+        rawDemoPass.length >= 6 ? await hashPassword(rawDemoPass) : '';
 
       for (const u of demoUsers) {
         if (!String(u?.id || '').startsWith('demo-')) continue;
-        const hash = await hashPassword(crypto.randomUUID());
+        const hash = sharedDemoHash || (await hashPassword(crypto.randomUUID()));
         await env.DB.prepare(
           `INSERT OR REPLACE INTO users (id, name, email, phone, whatsapp, password_hash, role, college, phone_verified, is_manager, verification_status, admin_feedback, favorites_json, documents_json, dpdp_consent, dpdp_consent_at, created_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, 1, ?, ?)`

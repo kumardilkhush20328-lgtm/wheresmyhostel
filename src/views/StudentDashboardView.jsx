@@ -81,9 +81,11 @@ export default function StudentDashboardView({
                   <h3 className="font-bold text-slate-900 text-sm">{enq.hostelName}</h3>
                   <span
                     className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                      enq.status === 'Approved'
+                      ['Approved', 'Confirmed', 'Seat Confirmed'].includes(enq.status)
                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : enq.status === 'Declined'
+                        : ['Team Contacted', 'Visit Scheduled', 'Alternative Offered'].includes(enq.status)
+                        ? 'bg-sky-50 text-sky-700 border-sky-200'
+                        : ['Declined', 'Closed / Unavailable'].includes(enq.status)
                         ? 'bg-rose-50 text-rose-700 border-rose-200'
                         : 'bg-amber-50 text-amber-800 border-amber-200'
                     }`}
@@ -108,7 +110,7 @@ export default function StudentDashboardView({
                 </p>
                 {enq.ownerReply && (
                   <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
-                    <strong>Team / Hostel Update:</strong> {enq.ownerReply}
+                    <strong>What You Got / Team Update:</strong> {enq.ownerReply}
                   </div>
                 )}
               </div>

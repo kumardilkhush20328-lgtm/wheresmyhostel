@@ -45,11 +45,25 @@ export async function onRequestPost({ request, env }) {
     }
 
     if (type === 'enquiry-reply') {
-      const { enquiryId, status, ownerReply } = body;
+      const { enquiryId, status, ownerReply, updatedByAdmin, adminName } = body;
+      if (!enquiryId || !status) {
+        return jsonResponse({ ok: false, error: 'Enquiry ID and status are required.' }, 400);
+      }
       await env.DB.prepare('UPDATE enquiries SET status = ?, owner_reply = ? WHERE id = ?')
-        .bind(status, ownerReply || '', enquiryId)
+        .bind(status, String(ownerReply || ''), enquiryId)
         .run();
-      return jsonResponse({ ok: true });
+
+      if (updatedByAdmin && (await verifyAdminRequest(request, env))) {
+        await env.DB.prepare('INSERT INTO audit_logs (id, action, admin, timestamp) VALUES (?, ?, ?, ?)')
+          .bind(
+            `log-${Date.now()}`,
+            `Updated student query (${enquiryId}) -> [${status}]${ownerReply ? `: ${String(ownerReply).slice(0, 140)}` : ''}`,
+            adminName || 'WheresMyHostel Admin',
+            new Date().toISOString()
+          )
+          .run();
+      }
+      return jsonResponse({ ok: true, status, ownerReply: String(ownerReply || '') });
     }
 
     if (type === 'review-create') {
